@@ -140,6 +140,8 @@ async function reorderTasks(fromIndex, toIndex) {
 }
 
 let isFullscreen = false;
+let availableDisplayModes = [];
+let displayModePending = false;
 
 const MAXIMIZE_ICON = `
   <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
@@ -153,23 +155,40 @@ const MINIMIZE_ICON = `
   <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
   <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>`;
 
-function syncDisplayMode(mode) {
-  isFullscreen = mode === "fullscreen";
+function syncDisplayMode(ctx = {}) {
+  if (ctx.displayMode) isFullscreen = ctx.displayMode === "fullscreen";
+  if (ctx.availableDisplayModes)
+    availableDisplayModes = ctx.availableDisplayModes;
+  document.body.classList.toggle("fullscreen", isFullscreen);
   const icon = document.getElementById("maximize-icon");
   const btn = document.getElementById("maximize-btn");
   if (!icon || !btn) return;
   icon.innerHTML = isFullscreen ? MINIMIZE_ICON : MAXIMIZE_ICON;
-  btn.title = isFullscreen ? "Minimize" : "Maximize";
+  btn.title = isFullscreen ? "Exit full screen" : "Full screen";
+  btn.setAttribute("aria-label", btn.title);
+  btn.hidden = !availableDisplayModes.includes(
+    isFullscreen ? "inline" : "fullscreen"
+  );
+  btn.disabled = displayModePending;
 }
 
 async function toggleFullscreen() {
-  if (!isMcpApp || !mcpApp) return;
+  if (!isMcpApp || !mcpApp || displayModePending) return;
   const targetMode = isFullscreen ? "inline" : "fullscreen";
+  if (!availableDisplayModes.includes(targetMode)) return;
+  displayModePending = true;
+  syncDisplayMode();
   try {
     const result = await mcpApp.requestDisplayMode({ mode: targetMode });
-    syncDisplayMode(result.mode);
+    syncDisplayMode({ displayMode: result.mode });
+    if (result.mode !== targetMode)
+      showError("The host could not change the full screen mode.");
   } catch (err) {
     console.warn("requestDisplayMode failed:", err);
+    showError("Could not change the full screen mode. Please try again.");
+  } finally {
+    displayModePending = false;
+    syncDisplayMode();
   }
 }
 
@@ -433,14 +452,7 @@ async function init() {
             bottom + 16
           }px ${left + 16}px`;
         }
-        if (ctx.displayMode) syncDisplayMode(ctx.displayMode);
-        if (ctx.availableDisplayModes) {
-          const btn = document.getElementById("maximize-btn");
-          if (btn)
-            btn.style.display = ctx.availableDisplayModes.includes("fullscreen")
-              ? ""
-              : "none";
-        }
+        syncDisplayMode(ctx);
       };
 
       mcpApp.onteardown = async () => ({});
@@ -448,6 +460,7 @@ async function init() {
       await mcpApp.connect(
         new PostMessageTransport(window.parent, window.parent)
       );
+      syncDisplayMode(mcpApp.getHostContext());
       console.info(`${STAGE_VIEW_LOG_PREFIX} MCP App connected`, {
         hostCapabilities: mcpApp.getHostCapabilities(),
         hostContext: mcpApp.getHostContext(),

@@ -1,9 +1,9 @@
-﻿{
-  "$schema": "https://raw.githubusercontent.com/OfficeDev/microsoft-teams-app-schema/preview/DevPreview/MicrosoftTeams.schema.json",
-  "manifestVersion": "devPreview",
-  "version": "1.1.1",
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.25/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.25",
+  "version": "1.1.2",
+  "supportsChannelFeatures": "tier1",
   "id": "ab93102c-869b-4d34-a921-a31d3e7f76ef",
-  "packageName": "com.taskmeow",
   "developer": {
     "name": "Yuri Dogandjiev",
     "websiteUrl": "https://taskmeow.com",
@@ -27,7 +27,7 @@
     {
       "configurationUrl": "https://taskmeow.ngrok.io/config/?inTeamsSSO=true",
       "canUpdateConfiguration": true,
-      "scopes": ["team", "groupchat"],
+      "scopes": ["team", "groupChat"],
       "meetingSurfaces": ["sidePanel"]
     }
   ],
@@ -48,7 +48,7 @@
   "bots": [
     {
       "botId": "ab93102c-869b-4d34-a921-a31d3e7f76ef",
-      "scopes": ["personal", "groupchat", "team"]
+      "scopes": ["personal", "groupChat", "team"]
     }
   ],
   "composeExtensions": [

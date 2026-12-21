@@ -49,6 +49,10 @@
         margin: 0 auto;
       }
 
+      body.fullscreen .widget {
+        max-width: none;
+      }
+
       /* ── Header ── */
       .header {
         display: flex;
@@ -341,6 +345,15 @@
         background: var(--bg-hover);
       }
 
+      .maximize-btn[hidden] {
+        display: none;
+      }
+
+      .maximize-btn:disabled {
+        cursor: wait;
+        opacity: 0.55;
+      }
+
       .stage-view-footer {
         display: none;
         margin-top: 14px;
@@ -389,9 +402,17 @@
           My Tasks
         </span>
         <span class="task-badge" id="task-count">0</span>
-        <button class="maximize-btn" id="maximize-btn" title="Maximize">
+        <button
+          class="maximize-btn"
+          id="maximize-btn"
+          type="button"
+          title="Full screen"
+          aria-label="Full screen"
+          hidden
+        >
           <svg
             id="maximize-icon"
+            aria-hidden="true"
             width="16"
             height="16"
             viewBox="0 0 24 24"
