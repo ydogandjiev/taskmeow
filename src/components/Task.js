@@ -87,6 +87,9 @@ const Task = (props) => {
       <li className="Task-listitem">
         <Checkbox
           className="Task-checkbox"
+          ariaLabel={`Complete ${props.task.title}`}
+          checked={false}
+          disabled={props.completing}
           onChange={(event, isChecked) =>
             props.onCheckedChange(props.task, isChecked)
           }

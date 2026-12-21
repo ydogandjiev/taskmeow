@@ -8,6 +8,8 @@ import {
   TextField,
   PrimaryButton,
   DefaultButton,
+  MessageBar,
+  MessageBarType,
   Spinner,
 } from "office-ui-fabric-react";
 import { ConsentConsumer } from "./ConsentContext";
@@ -43,6 +45,8 @@ const TaskPane = (props) => {
   const [loading, setLoading] = useState(true);
   const [copying, setCopying] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
+  const [completing, setCompleting] = useState(false);
+  const [completionError, setCompletionError] = useState("");
   const [shareMessage, setShareMessage] = useState(
     isGroupRoute ? groupShareMessage : ""
   );
@@ -115,11 +119,28 @@ const TaskPane = (props) => {
     setChanged(true);
   };
 
-  const saveTask = () => {
+  const saveTask = async () => {
+    if (completing) return;
     if (complete) {
-      tasksService.destroy(activeTask._id).then(() => {
-        onCloseTask(true);
-      });
+      if (isGroupRoute && !threadId) {
+        setCompletionError("The channel or chat for this task is unavailable.");
+        return;
+      }
+      setCompleting(true);
+      setCompletionError("");
+      try {
+        await tasksService.destroy(
+          activeTask._id,
+          isGroupRoute ? threadId : undefined
+        );
+      } catch (error) {
+        console.error("Could not complete task:", error);
+        setCompletionError("Could not complete the task. Please try again.");
+        return;
+      } finally {
+        setCompleting(false);
+      }
+      onCloseTask(true);
     } else {
       saveEdit();
     }
@@ -229,7 +250,9 @@ const TaskPane = (props) => {
                 <Label>Completed</Label>
                 <Checkbox
                   className="Task-checkbox"
-                  value={complete}
+                  ariaLabel="Completed"
+                  checked={complete}
+                  disabled={completing}
                   onChange={handleCompletionToggle}
                 />
               </div>
@@ -292,8 +315,16 @@ const TaskPane = (props) => {
               )}
 
               <div className="task-field">
+                {completionError && (
+                  <MessageBar
+                    messageBarType={MessageBarType.error}
+                    role="alert"
+                  >
+                    {completionError}
+                  </MessageBar>
+                )}
                 <PrimaryButton
-                  disabled={!changed}
+                  disabled={!changed || completing}
                   onClick={saveTask}
                   text="Save"
                 />

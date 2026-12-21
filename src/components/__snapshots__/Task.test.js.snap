@@ -13,6 +13,7 @@ exports[`matches starred task with conversation closed snapshot in Teams 1`] = `
     >
       <input
         aria-checked="false"
+        aria-label="Complete mockTitle"
         class="input-53"
         id="checkbox-2"
         type="checkbox"
@@ -82,6 +83,7 @@ exports[`matches unstarred task snapshot with conversation open in Teams 1`] = `
     >
       <input
         aria-checked="false"
+        aria-label="Complete mockTitle"
         class="input-53"
         id="checkbox-3"
         type="checkbox"
@@ -151,6 +153,7 @@ exports[`renders starred task snapshot 1`] = `
     >
       <input
         aria-checked="false"
+        aria-label="Complete mockTitle"
         class="input-53"
         id="checkbox-0"
         type="checkbox"
@@ -208,6 +211,7 @@ exports[`renders unstarred task snapshot 1`] = `
     >
       <input
         aria-checked="false"
+        aria-label="Complete mockTitle"
         class="input-53"
         id="checkbox-1"
         type="checkbox"

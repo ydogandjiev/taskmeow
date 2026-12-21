@@ -1,5 +1,11 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import TaskPane from "./TaskPane";
 import tasksService from "../services/tasks.service";
 import * as microsoftTeams from "@microsoft/teams-js";
@@ -28,7 +34,82 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   jsdom.reconfigure({ url: "https://taskmeow.com/" });
+});
+
+describe("task completion", () => {
+  it.each([
+    ["personal", { threadId: "unused-team" }, undefined],
+    ["shared", { isGroupRoute: true, threadId: "team-id" }, "team-id"],
+  ])("completes a %s task in the correct scope", async (_, props, threadId) => {
+    const onCloseTask = jest.fn();
+    tasksService.destroy.mockResolvedValue(task);
+    renderPane({ ...props, onCloseTask });
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Completed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(onCloseTask).toHaveBeenCalledWith(true);
+    });
+    expect(tasksService.destroy).toHaveBeenCalledWith(task._id, threadId);
+  });
+
+  it("keeps details open until completion succeeds and prevents duplicate saves", async () => {
+    let finish;
+    tasksService.destroy.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    const onCloseTask = jest.fn();
+    renderPane({ isGroupRoute: true, threadId: "team-id", onCloseTask });
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Completed" }));
+    const save = screen.getByRole("button", { name: "Save" });
+    fireEvent.click(save);
+    expect(save).toBeDisabled();
+    expect(onCloseTask).not.toHaveBeenCalled();
+    fireEvent.click(save);
+    expect(tasksService.destroy).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish(task));
+    expect(onCloseTask).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps failed completion open and allows retry", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    tasksService.destroy
+      .mockRejectedValueOnce(new Error("Permission denied"))
+      .mockResolvedValueOnce(task);
+    const onCloseTask = jest.fn();
+    renderPane({ isGroupRoute: true, threadId: "team-id", onCloseTask });
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Completed" }));
+    const save = screen.getByRole("button", { name: "Save" });
+    fireEvent.click(save);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not complete the task. Please try again."
+    );
+    expect(onCloseTask).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox")).toHaveValue(task.title);
+    expect(save).toBeEnabled();
+
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(onCloseTask).toHaveBeenCalledWith(true);
+    });
+    expect(tasksService.destroy).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not fall back to personal deletion without a shared thread", async () => {
+    const onCloseTask = jest.fn();
+    renderPane({ isGroupRoute: true, onCloseTask });
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Completed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The channel or chat for this task is unavailable."
+    );
+    expect(tasksService.destroy).not.toHaveBeenCalled();
+    expect(onCloseTask).not.toHaveBeenCalled();
+  });
 });
 
 function renderPane(props = {}) {

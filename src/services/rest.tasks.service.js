@@ -98,7 +98,12 @@ class RestTasksService {
       .fetch(route, {
         method: "DELETE",
       })
-      .then((result) => result.json());
+      .then((result) => {
+        if (!result.ok) {
+          throw new Error("Failed to delete task.");
+        }
+        return result.json();
+      });
   }
 
   // Subscribes to a live stream of task changes (from any client) via SSE,

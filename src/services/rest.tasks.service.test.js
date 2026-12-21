@@ -94,7 +94,7 @@ it("can update task", (done) => {
   });
 });
 
-it("can destroy task", (done) => {
+it("can destroy task", async () => {
   const mockResponse = new Response(
     JSON.stringify({
       _id: "fakeId",
@@ -106,15 +106,41 @@ it("can destroy task", (done) => {
   authService.fetch.mockResolvedValue(mockResponse);
 
   const tasksService = new RestTasksService();
-  tasksService.destroy("fakeId").then((task) => {
-    expect(authService.fetch).toHaveBeenCalledTimes(1);
-    expect(authService.fetch).toHaveBeenCalledWith("/api/tasks/fakeId", {
-      method: "DELETE",
-    });
-    expect(task._id).toEqual("fakeId");
-    expect(task.title).toEqual("fakeTitle");
-    expect(task.order).toEqual(100);
-    expect(task.starred).toEqual(true);
-    done();
+  const task = await tasksService.destroy("fakeId");
+  expect(authService.fetch).toHaveBeenCalledTimes(1);
+  expect(authService.fetch).toHaveBeenCalledWith("/api/tasks/fakeId", {
+    method: "DELETE",
   });
+  expect(task._id).toEqual("fakeId");
+  expect(task.title).toEqual("fakeTitle");
+  expect(task.order).toEqual(100);
+  expect(task.starred).toEqual(true);
 });
+
+it("deletes a shared task through its group route", async () => {
+  const task = { _id: "task-id", title: "Shared task" };
+  authService.fetch.mockResolvedValue(new Response(JSON.stringify(task)));
+  const tasksService = new RestTasksService();
+
+  await expect(tasksService.destroy(task._id, "team-id")).resolves.toEqual(
+    task
+  );
+  expect(authService.fetch).toHaveBeenCalledWith(
+    "/api/groups/team-id/tasks/task-id",
+    { method: "DELETE" }
+  );
+});
+
+it.each([401, 403, 500])(
+  "rejects a failed deletion with HTTP %s instead of reporting success",
+  async (status) => {
+    authService.fetch.mockResolvedValue(
+      new Response(JSON.stringify({ error: "Permission denied" }), { status })
+    );
+    const tasksService = new RestTasksService();
+
+    await expect(tasksService.destroy("task-id", "team-id")).rejects.toThrow(
+      "Failed to delete task."
+    );
+  }
+);

@@ -1,7 +1,13 @@
 import React from "react";
-import ReactDOM from "react-dom";
 import Tasks from "./Tasks";
-import { render, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { wrapWithBackend } from "react-dnd-test-utils";
 
 // Initialize Office Fabric icons for use throughout app
 import { initializeIcons } from "office-ui-fabric-react";
@@ -17,8 +23,9 @@ jest.mock("../services/tasks.service");
 
 import userService from "../services/user.service";
 jest.mock("../services/user.service");
+jest.mock("./UserTile", () => () => null);
 
-it("renders tasks", () => {
+it("renders tasks", async () => {
   jsdom.reconfigure({ url: "https://taskmeow.com?useTest=true" });
 
   const user = {
@@ -31,11 +38,11 @@ it("renders tasks", () => {
   const tasks = [];
   tasksService.get.mockResolvedValue(tasks);
 
-  const div = document.createElement("div");
-  ReactDOM.render(<Tasks />, div);
-
-  const title = div.getElementsByClassName("App-header-title")[0];
-  expect(title.innerHTML).toEqual("My Tasks");
+  render(<Tasks />);
+  expect(await screen.findByText("My Tasks")).toBeInTheDocument();
+  await waitFor(() => {
+    expect(screen.queryByText("Loading tasks...")).not.toBeInTheDocument();
+  });
 });
 
 it("opens the group list from a copied link outside Teams", async () => {
@@ -48,4 +55,105 @@ it("opens the group list from a copied link outside Teams", async () => {
     expect(tasksService.get).toHaveBeenCalledWith("team-id");
   });
   unmount();
+});
+
+describe("task completion", () => {
+  const task = { _id: "task-id", title: "Plan the release", order: 0 };
+  const TestTasks = wrapWithBackend(Tasks);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    tasksService.get.mockResolvedValue([task]);
+    tasksService.destroy.mockResolvedValue(task);
+    tasksService.subscribe.mockReturnValue(jest.fn());
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ["personal", { threadId: "unused-team" }, undefined],
+    ["shared", { isGroup: true, threadId: "team-id" }, "team-id"],
+  ])("completes a %s task in the correct scope", async (_, props, threadId) => {
+    render(<TestTasks {...props} />);
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "Complete Plan the release" })
+    );
+    await waitFor(() => {
+      expect(screen.queryByText(task.title)).not.toBeInTheDocument();
+    });
+    expect(tasksService.destroy).toHaveBeenCalledWith(task._id, threadId);
+  });
+
+  it("waits for confirmation and prevents duplicate completion", async () => {
+    let finish;
+    tasksService.destroy.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    render(<TestTasks isGroup={true} threadId="team-id" />);
+    const checkbox = await screen.findByRole("checkbox", {
+      name: "Complete Plan the release",
+    });
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeDisabled();
+    expect(checkbox).not.toBeChecked();
+    expect(screen.getByText(task.title)).toBeInTheDocument();
+    fireEvent.click(checkbox);
+    expect(tasksService.destroy).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish(task));
+    expect(screen.queryByText(task.title)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["personal", {}],
+    ["shared", { isGroup: true, threadId: "team-id" }],
+  ])("keeps a failed %s task available for retry", async (_, props) => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    tasksService.destroy.mockRejectedValueOnce(new Error("Network error"));
+    render(<TestTasks {...props} />);
+    const checkbox = await screen.findByRole("checkbox", {
+      name: "Complete Plan the release",
+    });
+    fireEvent.click(checkbox);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not complete the task. Please try again."
+    );
+    expect(screen.getByText(task.title)).toBeInTheDocument();
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toBeEnabled();
+
+    fireEvent.click(checkbox);
+    await waitFor(() => {
+      expect(screen.queryByText(task.title)).not.toBeInTheDocument();
+    });
+    expect(tasksService.destroy).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("does not fall back to personal deletion without a shared thread", async () => {
+    render(<TestTasks isGroup={true} />);
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "Complete Plan the release" })
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The channel or chat for this task is unavailable."
+    );
+    expect(tasksService.destroy).not.toHaveBeenCalled();
+    expect(screen.getByText(task.title)).toBeInTheDocument();
+  });
+
+  it("returns from shared task details to the updated group list", async () => {
+    render(<TestTasks isGroup={true} threadId="team-id" />);
+    fireEvent.click(await screen.findByText(task.title));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Completed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Our Tasks")).toBeInTheDocument();
+    expect(screen.queryByText(task.title)).not.toBeInTheDocument();
+    expect(tasksService.destroy).toHaveBeenCalledWith(task._id, "team-id");
+  });
 });
