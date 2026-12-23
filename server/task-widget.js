@@ -23,7 +23,7 @@ function getBaseUrl() {
   }
 
   return process.env.REACT_APP_RUN_MODE === "int"
-    ? "https://taskmeow.ngrok.io"
+    ? "https://dev.taskmeow.com"
     : "https://taskmeow.com";
 }
 

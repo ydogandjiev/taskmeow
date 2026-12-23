@@ -1,14 +1,14 @@
 {
   "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.25/MicrosoftTeams.schema.json",
   "manifestVersion": "1.25",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "supportsChannelFeatures": "tier1",
   "id": "ab93102c-869b-4d34-a921-a31d3e7f76ef",
   "developer": {
     "name": "Yuri Dogandjiev",
-    "websiteUrl": "https://taskmeow.ngrok.io",
-    "privacyUrl": "https://taskmeow.ngrok.io/privacypolicy",
-    "termsOfUseUrl": "https://taskmeow.ngrok.io/termsofuse"
+    "websiteUrl": "https://dev.taskmeow.com",
+    "privacyUrl": "https://dev.taskmeow.com/privacypolicy",
+    "termsOfUseUrl": "https://dev.taskmeow.com/termsofuse"
   },
   "name": {
     "short": "Task Meow (INT)",
@@ -25,19 +25,19 @@
   "accentColor": "#ffffff",
   "configurableTabs": [
     {
-      "configurationUrl": "https://taskmeow.ngrok.io/config/?inTeamsMSAL=true",
+      "configurationUrl": "https://dev.taskmeow.com/config/?inTeamsMSAL=true",
       "scopes": ["team", "groupChat"]
     }
   ],
   "staticTabs": [
     {
-      "contentUrl": "https://taskmeow.ngrok.io/?inTeamsMSAL=true",
+      "contentUrl": "https://dev.taskmeow.com/?inTeamsMSAL=true",
       "entityId": "myTasks",
       "name": "My Tasks",
       "scopes": ["personal"]
     },
     {
-      "contentUrl": "https://taskmeow.ngrok.io/profile/?inTeamsMSAL=true",
+      "contentUrl": "https://dev.taskmeow.com/profile/?inTeamsMSAL=true",
       "entityId": "myProfile",
       "name": "My Profile",
       "scopes": ["personal"]
@@ -72,11 +72,11 @@
       "messageHandlers": [
         {
           "type": "link",
-          "value": { "domains": ["taskmeow.ngrok.io"] }
+          "value": { "domains": ["dev.taskmeow.com"] }
         }
       ]
     }
   ],
   "permissions": ["messageTeamMembers", "identity"],
-  "validDomains": ["taskmeow.ngrok.io"]
+  "validDomains": ["dev.taskmeow.com"]
 }

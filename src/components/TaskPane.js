@@ -8,6 +8,8 @@ import {
   TextField,
   PrimaryButton,
   DefaultButton,
+  MessageBar,
+  MessageBarType,
   Spinner,
 } from "office-ui-fabric-react";
 import { ConsentConsumer } from "./ConsentContext";
@@ -34,6 +36,9 @@ const TaskPane = (props) => {
     openConversation,
     closeConversation,
     onCloseTask,
+    onCompleteTask,
+    completing = false,
+    completionError = "",
     saveEditToListItem,
   } = props;
   const [complete, setComplete] = useState(false);
@@ -116,10 +121,9 @@ const TaskPane = (props) => {
   };
 
   const saveTask = () => {
+    if (completing) return;
     if (complete) {
-      tasksService.destroy(activeTask._id).then(() => {
-        onCloseTask(true);
-      });
+      onCompleteTask(activeTask);
     } else {
       saveEdit();
     }
@@ -229,7 +233,9 @@ const TaskPane = (props) => {
                 <Label>Completed</Label>
                 <Checkbox
                   className="Task-checkbox"
-                  value={complete}
+                  ariaLabel="Completed"
+                  checked={complete}
+                  disabled={completing}
                   onChange={handleCompletionToggle}
                 />
               </div>
@@ -292,8 +298,16 @@ const TaskPane = (props) => {
               )}
 
               <div className="task-field">
+                {completionError && (
+                  <MessageBar
+                    messageBarType={MessageBarType.error}
+                    role="alert"
+                  >
+                    {completionError}
+                  </MessageBar>
+                )}
                 <PrimaryButton
-                  disabled={!changed}
+                  disabled={!changed || completing}
                   onClick={saveTask}
                   text="Save"
                 />

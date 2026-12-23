@@ -127,7 +127,7 @@ Ensure your TaskMeow server is deployed and accessible via HTTPS.
 
 **Required**:
 
-- HTTPS endpoint (e.g., `https://taskmeow.ngrok.io`)
+- HTTPS endpoint (e.g., `https://dev.taskmeow.com`)
 - MCP server running at `/mcp`
 - API key configured in `.env`
 
@@ -145,13 +145,13 @@ Test that the manifest and OpenAPI spec are accessible:
 
 ```bash
 # Plugin manifest
-curl https://taskmeow.ngrok.io/ai-plugin.json
+curl https://dev.taskmeow.com/ai-plugin.json
 
 # OpenAPI spec
-curl https://taskmeow.ngrok.io/openapi.json
+curl https://dev.taskmeow.com/openapi.json
 
 # MCP health
-curl https://taskmeow.ngrok.io/mcp/health
+curl https://dev.taskmeow.com/mcp/health
 ```
 
 ### Step 4: Register Plugin with Microsoft 365
@@ -165,7 +165,7 @@ curl https://taskmeow.ngrok.io/mcp/health
 
    - Click **Add a plugin**
    - Select **API Plugin**
-   - Enter manifest URL: `https://taskmeow.ngrok.io/ai-plugin.json`
+   - Enter manifest URL: `https://dev.taskmeow.com/ai-plugin.json`
 
 3. **Configure Authentication**
 
@@ -231,7 +231,7 @@ Defines how to call the API:
     "reference_id": "TASKMEOW_API_KEY"
   },
   "spec": {
-    "url": "https://taskmeow.ngrok.io/openapi.json"
+    "url": "https://dev.taskmeow.com/openapi.json"
   },
   "run_for_functions": ["get_tasks", "create_task", ...]
 }
@@ -337,18 +337,18 @@ Certain actions (create, update, delete) show confirmation dialogs with Adaptive
 1. **Test Plugin Manifest**:
 
    ```bash
-   curl https://taskmeow.ngrok.io/ai-plugin.json | jq .
+   curl https://dev.taskmeow.com/ai-plugin.json | jq .
    ```
 
 2. **Test OpenAPI Spec**:
 
    ```bash
-   curl https://taskmeow.ngrok.io/openapi.json | jq .
+   curl https://dev.taskmeow.com/openapi.json | jq .
    ```
 
 3. **Test MCP Endpoint**:
    ```bash
-   curl -X POST https://taskmeow.ngrok.io/mcp/tools/call \
+   curl -X POST https://dev.taskmeow.com/mcp/tools/call \
      -H "X-API-Key: your_key" \
      -H "Content-Type: application/json" \
      -d '{

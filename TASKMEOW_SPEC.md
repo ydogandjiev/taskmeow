@@ -91,6 +91,8 @@ Ordering parity and persistence are not yet consistent across all surfaces.
 **Complete/delete:** Checking a task in the main list immediately deletes it.
 Completing it in task details deletes it on Save. The widget exposes Delete
 instead of a separate completed state. There is no archive, undo, or restore.
+The main list and details use the task's personal/shared context, wait for
+deletion confirmation, and show retryable errors without removing failed tasks.
 
 **Synchronize:** REST-backed main lists receive server-sent events (SSE) for
 created, updated, and deleted tasks. Reconnection triggers a full refresh. Local
@@ -321,17 +323,17 @@ as a supported Copilot connector.
 These observations explain current behavior and inform the backlog; they are
 not a comprehensive code or security audit.
 
-| Area                        | Source-observed limitation                                                                                                                                                                                                    |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Completion                  | Completion deletes records; past work cannot be reopened or reported on.                                                                                                                                                      |
-| Shared-list mutation parity | Main-list/detail completion omits the shared thread argument when deleting. Saving a conversation association expects a returned task that the UI helper does not return. These flows need correction before relying on them. |
-| Creation and ordering       | Core create helpers save title/owner only, despite REST/GraphQL callers passing order/star/conversation fields. Widget reordering renumbers all local items but persists only the moved item.                                 |
-| External MCP mutations      | External MCP mutation handlers pass a user object to helpers expecting `{ user, group }`, unlike the Teams widget path. End-to-end external mutation support needs repair.                                                    |
-| Widget refresh              | Initial tool output initializes the list; later host tool-result notifications do not replace the displayed task state. There is no external-change subscription.                                                             |
-| Shared-task UX              | A shared-link viewer sees owner-style editing controls even though mutation operations remain owner-scoped.                                                                                                                   |
-| Client failures             | Error handling varies: some flows show banners, others log, show empty lists, or silently retry. The widget's demo fallback can obscure a failed real connection.                                                             |
-| Alternate integrations      | Legacy embed authentication is mounted after the enclosing REST bearer guard; its header-only client does not bypass that guard. Slack is sample-only, and the OpenAPI contract differs from the actual MCP route.            |
-| Scale and identity          | SSE and bot history are process-local. External-user/channel behavior and the multiple authentication strategies need explicit compatibility testing.                                                                         |
+| Area                     | Source-observed limitation                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Completion               | Completion deletes records; past work cannot be reopened or reported on.                                                                                                                                           |
+| Conversation association | Saving a conversation association expects a returned task that the UI helper does not return. This flow needs correction before relying on it.                                                                     |
+| Creation and ordering    | Core create helpers save title/owner only, despite REST/GraphQL callers passing order/star/conversation fields. Widget reordering renumbers all local items but persists only the moved item.                      |
+| External MCP mutations   | External MCP mutation handlers pass a user object to helpers expecting `{ user, group }`, unlike the Teams widget path. End-to-end external mutation support needs repair.                                         |
+| Widget refresh           | Initial tool output initializes the list; later host tool-result notifications do not replace the displayed task state. There is no external-change subscription.                                                  |
+| Shared-task UX           | A shared-link viewer sees owner-style editing controls even though mutation operations remain owner-scoped.                                                                                                        |
+| Client failures          | Error handling varies: some flows show banners, others log, show empty lists, or silently retry. The widget's demo fallback can obscure a failed real connection.                                                  |
+| Alternate integrations   | Legacy embed authentication is mounted after the enclosing REST bearer guard; its header-only client does not bypass that guard. Slack is sample-only, and the OpenAPI contract differs from the actual MCP route. |
+| Scale and identity       | SSE and bot history are process-local. External-user/channel behavior and the multiple authentication strategies need explicit compatibility testing.                                                              |
 
 ## 8. Development, delivery, and verification
 
@@ -370,6 +372,27 @@ They are not a replacement for live Teams desktop/web/mobile, channel-type,
 authentication, database, and MCP-host integration tests.
 
 ## 9. Proposed product backlog
+
+**Live tracking:** [TaskMeow Backlog project](https://github.com/users/ydogandjiev/projects/1).
+GitHub issues are the source of truth for status, acceptance criteria, and
+dependencies; this specification remains the product and architecture reference.
+The board uses Backlog, Ready, In progress, and Done. Issues carry priority,
+effort, and area labels and belong to one of four release milestones.
+First-release work is further decomposed into native sub-issues under F01-F03
+and F08. Parent issues track feature-level acceptance; implementation changes
+close individual sub-issues rather than the whole feature.
+
+| Backlog item | GitHub issue                                               | Backlog item | GitHub issue                                               |
+| ------------ | ---------------------------------------------------------- | ------------ | ---------------------------------------------------------- |
+| F01          | [#217](https://github.com/ydogandjiev/taskmeow/issues/217) | F10          | [#226](https://github.com/ydogandjiev/taskmeow/issues/226) |
+| F02          | [#218](https://github.com/ydogandjiev/taskmeow/issues/218) | F11          | [#227](https://github.com/ydogandjiev/taskmeow/issues/227) |
+| F03          | [#219](https://github.com/ydogandjiev/taskmeow/issues/219) | F12          | [#228](https://github.com/ydogandjiev/taskmeow/issues/228) |
+| F04          | [#220](https://github.com/ydogandjiev/taskmeow/issues/220) | F13          | [#229](https://github.com/ydogandjiev/taskmeow/issues/229) |
+| F05          | [#221](https://github.com/ydogandjiev/taskmeow/issues/221) | F14          | [#230](https://github.com/ydogandjiev/taskmeow/issues/230) |
+| F06          | [#222](https://github.com/ydogandjiev/taskmeow/issues/222) | F15          | [#231](https://github.com/ydogandjiev/taskmeow/issues/231) |
+| F07          | [#223](https://github.com/ydogandjiev/taskmeow/issues/223) | F16          | [#232](https://github.com/ydogandjiev/taskmeow/issues/232) |
+| F08          | [#224](https://github.com/ydogandjiev/taskmeow/issues/224) | F17          | [#233](https://github.com/ydogandjiev/taskmeow/issues/233) |
+| F09          | [#225](https://github.com/ydogandjiev/taskmeow/issues/225) |              |                                                            |
 
 ### Direction and prioritization
 

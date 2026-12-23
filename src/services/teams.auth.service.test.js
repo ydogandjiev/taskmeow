@@ -28,6 +28,7 @@ const mockMsalFns = {
 };
 
 afterEach(() => {
+  jsdom.reconfigure({ url: "http://localhost/" });
   jest.resetAllMocks();
 });
 
@@ -136,4 +137,37 @@ it("can get user", (done) => {
     expect(user).toEqual(mockAccount);
     done();
   });
+});
+
+it.each([
+  ["dev.taskmeow.com", "ab93102c-869b-4d34-a921-a31d3e7f76ef"],
+  ["taskmeow.com", "36b1586d-b1da-45d2-9b32-899c3757b6f8"],
+])("requests Teams tokens for the API on %s", async (hostname, appId) => {
+  jsdom.reconfigure({ url: `https://${hostname}/` });
+  authService = new TeamsAuthService();
+  await authService.initializeMSAL();
+  microsoftTeams.app.getContext.mockResolvedValue({
+    user: { loginHint: "fakeUser", tenant: { id: "fakeTenantId" } },
+  });
+  mockMsalFns.acquireTokenSilent.mockResolvedValue({
+    accessToken: "fakeToken",
+  });
+
+  await authService.getToken();
+
+  expect(
+    msal.PublicClientApplication.createPublicClientApplication
+  ).toHaveBeenLastCalledWith({
+    auth: {
+      clientId: appId,
+      redirectUri: `https://${hostname}/tab/v2/silent-end`,
+      navigateToLoginRequestUrl: false,
+    },
+    cache: { cacheLocation: "localStorage" },
+  });
+  expect(mockMsalFns.acquireTokenSilent).toHaveBeenCalledWith(
+    expect.objectContaining({
+      scopes: [`api://${hostname}/botid-${appId}/access_as_user`],
+    })
+  );
 });

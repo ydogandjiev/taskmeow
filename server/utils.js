@@ -14,10 +14,10 @@ const hostname = process.env.APPSETTING_AAD_BaseUri
   ? new URL(process.env.APPSETTING_AAD_BaseUri).hostname
   : process.env.APPSETTING_HOSTNAME;
 const isInt =
-  hostname === "taskmeow.ngrok.io" ||
+  hostname === "dev.taskmeow.com" ||
   (hostname !== "taskmeow.com" && process.env.REACT_APP_RUN_MODE === "int");
 export const baseUrl = isInt
-  ? "https://taskmeow.ngrok.io"
+  ? "https://dev.taskmeow.com"
   : "https://taskmeow.com";
 if (isInt) {
   console.warn("***Int Mode is for local development only!!!***");

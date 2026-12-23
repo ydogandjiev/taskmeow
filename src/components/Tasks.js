@@ -1,5 +1,11 @@
 import React, { Component } from "react";
-import { Icon, Spinner, TextField } from "office-ui-fabric-react";
+import {
+  Icon,
+  MessageBar,
+  MessageBarType,
+  Spinner,
+  TextField,
+} from "office-ui-fabric-react";
 import Task from "./Task";
 import TaskPane from "./TaskPane";
 import UserTile from "./UserTile";
@@ -32,7 +38,12 @@ class Tasks extends Component {
       shareTag: props.shareTag,
       threadId: props.threadId,
       loading: true,
+      completingTaskIds: [],
+      completionError: "",
+      completionErrorTaskId: undefined,
     };
+    // Guard synchronously, even before React commits the pending UI state.
+    this.completingTasks = new Set();
     // Tracks in-flight local mutations so a background refresh can't
     // clobber an optimistic update that hasn't been confirmed yet.
     this.pendingMutations = 0;
@@ -352,14 +363,46 @@ class Tasks extends Component {
     }
   };
 
-  onTaskComplete(task) {
-    return this.withMutationGuard(tasksService.destroy(task._id)).then(() => {
+  async onTaskComplete(task) {
+    if (this.completingTasks.has(task._id)) return;
+    const threadId = this.props.isGroup ? this.state.threadId : undefined;
+    if (this.props.isGroup && !threadId) {
       this.setState({
-        tasks: this.state.tasks.filter((item) => item._id !== task._id),
-        taskId: undefined,
-        shareTag: undefined,
+        completionError: "The channel or chat for this task is unavailable.",
+        completionErrorTaskId: task._id,
       });
-    });
+      return;
+    }
+
+    this.completingTasks.add(task._id);
+    this.setState((prevState) => ({
+      completingTaskIds: [...prevState.completingTaskIds, task._id],
+      completionError: "",
+      completionErrorTaskId: undefined,
+    }));
+    try {
+      await this.withMutationGuard(tasksService.destroy(task._id, threadId));
+      this.setState((prevState) => ({
+        tasks: prevState.tasks.filter((item) => item._id !== task._id),
+        ...(prevState.taskId === task._id && {
+          taskId: undefined,
+          shareTag: undefined,
+        }),
+      }));
+    } catch (error) {
+      console.error("Could not complete task:", error);
+      this.setState({
+        completionError: "Could not complete the task. Please try again.",
+        completionErrorTaskId: task._id,
+      });
+    } finally {
+      this.completingTasks.delete(task._id);
+      this.setState((prevState) => ({
+        completingTaskIds: prevState.completingTaskIds.filter(
+          (id) => id !== task._id
+        ),
+      }));
+    }
   }
 
   onStarredChange(task, isStarred) {
@@ -401,6 +444,11 @@ class Tasks extends Component {
           </ConsentConsumer>
         </div>
         <div className="Tasks">
+          {this.state.completionError && (
+            <MessageBar messageBarType={MessageBarType.error} role="alert">
+              {this.state.completionError}
+            </MessageBar>
+          )}
           <div className="Tasks-add">
             <div>
               <Icon className="Tasks-add-icon" iconName="Add" />
@@ -422,6 +470,7 @@ class Tasks extends Component {
                   key={task._id}
                   index={index}
                   task={task}
+                  completing={this.state.completingTaskIds.includes(task._id)}
                   inTeams={this.props.inTeams}
                   conversationOpen={this.state.conversationOpen}
                   onMoveTask={(dragIndex, hoverIndex) =>
@@ -463,6 +512,13 @@ class Tasks extends Component {
             inTeams={this.props.inTeams}
             supportsConversation={true}
             conversationOpen={this.state.conversationOpen}
+            completing={this.state.completingTaskIds.includes(taskId)}
+            completionError={
+              this.state.completionErrorTaskId === taskId
+                ? this.state.completionError
+                : ""
+            }
+            onCompleteTask={(task) => this.onTaskComplete(task)}
             openConversation={(task) => this.handleOpenConversation(task)}
             closeConversation={() => this.handleCloseConversation()}
             onCloseTask={(complete) => this.onCloseTask(complete)}

@@ -14,6 +14,7 @@ const mockMsalFns = {
 };
 
 afterEach(() => {
+  jsdom.reconfigure({ url: "http://localhost/" });
   jest.resetAllMocks();
 });
 
@@ -87,6 +88,32 @@ it("can get token", (done) => {
     expect(mockMsalFns.acquireTokenSilent).toHaveBeenCalledTimes(1);
     expect(token).toEqual(mockAuthResponse.accessToken);
     done();
+  });
+});
+
+it.each([
+  ["dev.taskmeow.com", "ab93102c-869b-4d34-a921-a31d3e7f76ef"],
+  ["taskmeow.com", "36b1586d-b1da-45d2-9b32-899c3757b6f8"],
+])("requests tokens for the API on %s", async (hostname, appId) => {
+  jsdom.reconfigure({ url: `https://${hostname}/` });
+  authService = new MsalAuthService();
+  await authService.initializeMSAL();
+  mockMsalFns.acquireTokenSilent.mockResolvedValue({
+    accessToken: "fakeToken",
+  });
+
+  await authService.getToken();
+
+  expect(
+    msal.PublicClientApplication.createPublicClientApplication
+  ).toHaveBeenLastCalledWith({
+    auth: {
+      clientId: appId,
+      redirectUri: `https://${hostname}/callback/v2`,
+    },
+  });
+  expect(mockMsalFns.acquireTokenSilent).toHaveBeenCalledWith({
+    scopes: [`api://${hostname}/botid-${appId}/access_as_user`],
   });
 });
 

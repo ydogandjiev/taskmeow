@@ -29,7 +29,7 @@ async function loadUtils(t, environment) {
 }
 
 for (const [hostname, runMode] of [
-  ["taskmeow.ngrok.io", "prod"],
+  ["dev.taskmeow.com", "prod"],
   ["taskmeow.com", "int"],
 ]) {
   test(`share links use the configured public URL on ${hostname}`, async (t) => {

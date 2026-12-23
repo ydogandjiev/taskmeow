@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://taskmeow.ngrok.io/mcp"
+      "url": "https://dev.taskmeow.com/mcp"
     }
   ],
   "paths": {
@@ -213,7 +213,7 @@
           },
           {
             "OAuth2": [
-              "api://taskmeow.ngrok.io/botid-ab93102c-869b-4d34-a921-a31d3e7f76ef/access_as_user"
+              "api://dev.taskmeow.com/botid-ab93102c-869b-4d34-a921-a31d3e7f76ef/access_as_user"
             ]
           }
         ]
@@ -234,7 +234,7 @@
             "authorizationUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
             "tokenUrl": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
             "scopes": {
-              "api://taskmeow.ngrok.io/botid-ab93102c-869b-4d34-a921-a31d3e7f76ef/access_as_user": "Access TaskMeow API",
+              "api://dev.taskmeow.com/botid-ab93102c-869b-4d34-a921-a31d3e7f76ef/access_as_user": "Access TaskMeow API",
               "user.read": "Read user profile",
               "email": "Read user email",
               "openid": "Authenticate using OpenID Connect",
