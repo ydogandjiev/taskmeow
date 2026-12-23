@@ -37,7 +37,13 @@
     "zod": "^4.3.6"
   },
   "resolutions": {
-    "jsprim": "^1.4.2"
+    "jsprim": "^1.4.2",
+    "**/request/form-data": "^2.5.7",
+    "**/@slack/web-api/form-data": "^2.5.7",
+    "**/axios/form-data": "^4.0.7",
+    "**/@azure/core-http/form-data": "^4.0.7",
+    "**/@types/node-fetch/form-data": "^4.0.7",
+    "**/proxy-addr": "^2.0.8"
   },
   "scripts": {
     "start": "node ./server.js"
