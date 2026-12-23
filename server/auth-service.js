@@ -11,9 +11,7 @@ passport.serializeUser((user, done) => {
 });
 
 passport.deserializeUser((id, done) => {
-  User.findById(id, (err, user) => {
-    done(err, user);
-  });
+  User.findById(id).then((user) => done(null, user), done);
 });
 
 // For this to work with tokens acquired via the AAD v2 endpoint the identityMetadata needs to be set to:
@@ -28,35 +26,26 @@ passport.use(
       passReqToCallback: false,
       loggingLevel: "warn",
     },
-    (token, done) => {
-      User.findOne(
-        { "accounts.uid": token.oid, "accounts.provider": "aad" },
-        (err, user) => {
-          if (err) {
-            return done(err);
-          }
-
-          if (user) {
-            return done(null, user, token);
-          }
-
-          const newUser = new User();
-          const account = { uid: token.oid, provider: "aad" };
-          newUser.accounts.push(account);
-          newUser.name = token.name;
-          newUser.firstname = token.given_name;
-          newUser.lastname = token.family_name;
-          newUser.email = token.upn || token.preferred_username;
-
-          newUser.save(function (err) {
-            if (err) {
-              return done(err);
-            }
-
-            return done(null, newUser, token);
+    async (token, done) => {
+      try {
+        let user = await User.findOne({
+          "accounts.uid": token.oid,
+          "accounts.provider": "aad",
+        });
+        if (!user) {
+          user = new User({
+            accounts: [{ uid: token.oid, provider: "aad" }],
+            name: token.name,
+            firstname: token.given_name,
+            lastname: token.family_name,
+            email: token.upn || token.preferred_username,
           });
+          await user.save();
         }
-      );
+        return done(null, user, token);
+      } catch (error) {
+        return done(error);
+      }
     }
   )
 );

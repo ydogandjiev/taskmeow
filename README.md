@@ -11,6 +11,10 @@ This is a simple todo list app that showcases the capabilities of the Teams Plat
 
 ## Installing
 
+Use Node.js 22 LTS for development and deployment (minimum 20.19.0).
+The MongoDB driver requires MongoDB 4.4 or later; verify the deployed database's
+compatibility before rolling out this upgrade, and prefer a supported server release.
+
 ```bash
 git clone https://github.com/ydogandjiev/taskmeow.git
 cd taskmeow
@@ -27,6 +31,10 @@ yarn install-msit
 This command temporarily redirects the lockfile URLs to the proxy and restores
 the original lockfiles afterward, including when installation fails or is
 interrupted. It does not change your global registry configuration.
+
+Run server tests with `yarn test:server`. Database regression tests use a
+temporary, loopback-only MongoDB instance, download its binary on the first run,
+and do not connect to the database configured in `.env`.
 
 ## Running The App
 

@@ -1,5 +1,5 @@
 # Base image
-FROM node:hydrogen
+FROM node:22-bookworm
 
 # Create app directory
 WORKDIR /usr/src/app

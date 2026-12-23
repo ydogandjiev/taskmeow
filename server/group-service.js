@@ -9,12 +9,12 @@ function create(threadId, serviceUrl) {
   return Group.findOneAndUpdate(
     { threadId },
     { $set: { serviceUrl } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
   ).exec();
 }
 
 function remove(threadId) {
-  return Group.findOneAndRemove({ threadId });
+  return Group.findOneAndDelete({ threadId });
 }
 
 export default {

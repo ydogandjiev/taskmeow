@@ -94,7 +94,7 @@ function updateForGroup(groupId, id, title, order, starred, conversationId) {
 }
 
 function removeForUser(userId, taskId) {
-  return Task.findOneAndRemove({ _id: taskId, user: userId }).then((task) => {
+  return Task.findOneAndDelete({ _id: taskId, user: userId }).then((task) => {
     if (task) {
       taskEvents.emitUserTaskChange(userId, "deleted", task);
     }
@@ -103,7 +103,7 @@ function removeForUser(userId, taskId) {
 }
 
 function removeForGroup(groupId, taskId) {
-  return Task.findOneAndRemove({ _id: taskId, group: groupId }).then((task) => {
+  return Task.findOneAndDelete({ _id: taskId, group: groupId }).then((task) => {
     if (task) {
       taskEvents.emitGroupTaskChange(groupId, "deleted", task);
     }

@@ -4,8 +4,6 @@ const uri = process.env.SQLCONNSTR_DbUri;
 const username = process.env.SQLCONNSTR_DbUsername;
 const password = process.env.SQLCONNSTR_DbPassword;
 
-mongoose.Promise = global.Promise;
-
 function connect() {
   return mongoose
     .connect(uri, {
@@ -13,9 +11,7 @@ function connect() {
         username: username,
         password: password,
       },
-      config: {
-        autoIndex: false,
-      },
+      autoIndex: false,
     })
     .then(() => {
       console.log(`Successfully connected to ${uri}`);

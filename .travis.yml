@@ -6,6 +6,7 @@ cache:
     - node_modules
 script:
   - npm run build
+  - npm run test:server
   - npm run coverage
 after_script:
   - COVERALLS_REPO_TOKEN=$coveralls_repo_token npm run coveralls

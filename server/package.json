@@ -2,6 +2,9 @@
   "name": "taskmeow",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "dependencies": {
     "@microsoft/teams.apps": "^2.0.12",
     "@modelcontextprotocol/ext-apps": "^1.1.2",
@@ -19,8 +22,8 @@
     "express-graphql": "^0.6.12",
     "express-session": "^1.17.3",
     "graphql": "^0.13.2",
-    "mongodb": "^4.17.2",
-    "mongoose": "^6.12.0",
+    "mongodb": "^7.9.0",
+    "mongoose": "^9.13.6",
     "morgan": "^1.9.1",
     "node-fetch": "^2.7.0",
     "openai": "4.77.4",
@@ -32,6 +35,9 @@
     "request-promise": "^4.2.4",
     "uuid": "^13.0.0",
     "zod": "^4.3.6"
+  },
+  "resolutions": {
+    "jsprim": "^1.4.2"
   },
   "scripts": {
     "start": "node ./server.js"
