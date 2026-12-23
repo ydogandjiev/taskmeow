@@ -40,7 +40,10 @@ class Tasks extends Component {
       loading: true,
       completingTaskIds: [],
       completionError: "",
+      completionErrorTaskId: undefined,
     };
+    // Guard synchronously, even before React commits the pending UI state.
+    this.completingTasks = new Set();
     // Tracks in-flight local mutations so a background refresh can't
     // clobber an optimistic update that hasn't been confirmed yet.
     this.pendingMutations = 0;
@@ -361,32 +364,39 @@ class Tasks extends Component {
   };
 
   async onTaskComplete(task) {
-    if (this.state.completingTaskIds.includes(task._id)) return;
+    if (this.completingTasks.has(task._id)) return;
     const threadId = this.props.isGroup ? this.state.threadId : undefined;
     if (this.props.isGroup && !threadId) {
       this.setState({
         completionError: "The channel or chat for this task is unavailable.",
+        completionErrorTaskId: task._id,
       });
       return;
     }
 
+    this.completingTasks.add(task._id);
     this.setState((prevState) => ({
       completingTaskIds: [...prevState.completingTaskIds, task._id],
       completionError: "",
+      completionErrorTaskId: undefined,
     }));
     try {
       await this.withMutationGuard(tasksService.destroy(task._id, threadId));
       this.setState((prevState) => ({
         tasks: prevState.tasks.filter((item) => item._id !== task._id),
-        taskId: undefined,
-        shareTag: undefined,
+        ...(prevState.taskId === task._id && {
+          taskId: undefined,
+          shareTag: undefined,
+        }),
       }));
     } catch (error) {
       console.error("Could not complete task:", error);
       this.setState({
         completionError: "Could not complete the task. Please try again.",
+        completionErrorTaskId: task._id,
       });
     } finally {
+      this.completingTasks.delete(task._id);
       this.setState((prevState) => ({
         completingTaskIds: prevState.completingTaskIds.filter(
           (id) => id !== task._id
@@ -502,6 +512,13 @@ class Tasks extends Component {
             inTeams={this.props.inTeams}
             supportsConversation={true}
             conversationOpen={this.state.conversationOpen}
+            completing={this.state.completingTaskIds.includes(taskId)}
+            completionError={
+              this.state.completionErrorTaskId === taskId
+                ? this.state.completionError
+                : ""
+            }
+            onCompleteTask={(task) => this.onTaskComplete(task)}
             openConversation={(task) => this.handleOpenConversation(task)}
             closeConversation={() => this.handleCloseConversation()}
             onCloseTask={(complete) => this.onCloseTask(complete)}
