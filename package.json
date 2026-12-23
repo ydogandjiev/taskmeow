@@ -75,6 +75,7 @@
     "vite-plugin-singlefile": "^2.3.0"
   },
   "resolutions": {
+    "**/@babel/helper-compilation-targets": "7.29.17",
     "**/request/form-data": "^2.5.7",
     "**/@slack/web-api/form-data": "^2.5.7",
     "**/jsdom/form-data": "^3.0.6",
