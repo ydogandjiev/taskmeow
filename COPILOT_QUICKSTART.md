@@ -13,7 +13,7 @@ Get TaskMeow working with Microsoft 365 Copilot in 5 minutes!
 ## Prerequisites
 
 - ✅ TaskMeow MCP server running (already done!)
-- ✅ HTTPS endpoint (taskmeow.ngrok.io)
+- ✅ HTTPS endpoint (dev.taskmeow.com)
 - ✅ API key configured in .env
 - Microsoft 365 admin access
 - Microsoft 365 Copilot license
@@ -26,13 +26,13 @@ All endpoints are ready and working:
 
 ```bash
 # Plugin manifest
-curl https://taskmeow.ngrok.io/ai-plugin.json
+curl https://dev.taskmeow.com/ai-plugin.json
 
 # OpenAPI spec
-curl https://taskmeow.ngrok.io/openapi.json
+curl https://dev.taskmeow.com/openapi.json
 
 # MCP health
-curl https://taskmeow.ngrok.io/mcp/health
+curl https://dev.taskmeow.com/mcp/health
 ```
 
 ### Step 2: Get API Key
@@ -55,7 +55,7 @@ APPSETTING_CHATGPT_APP_API_KEY="tm_your_generated_api_key_here"
 
    - Click **Add a plugin**
    - Select **API Plugin**
-   - Enter: `https://taskmeow.ngrok.io/ai-plugin.json`
+   - Enter: `https://dev.taskmeow.com/ai-plugin.json`
 
 3. **Configure Auth**
 
@@ -166,7 +166,7 @@ Star my first TaskMeow task
 
 ## Production Deployment
 
-For production, replace `taskmeow.ngrok.io` with your production domain in:
+For production, replace `dev.taskmeow.com` with your production domain in:
 
 - `ai-plugin.json` (logo_url, legal_info_url, privacy_policy_url)
 - `server/copilot-openapi.json` (servers.url)

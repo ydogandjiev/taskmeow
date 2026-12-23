@@ -126,7 +126,7 @@ it("copies a personal share link and confirms success", async () => {
   expect(await screen.findByRole("status")).toHaveTextContent("Link copied.");
 });
 
-it.each(["taskmeow.ngrok.io", "taskmeow.com"])(
+it.each(["dev.taskmeow.com", "taskmeow.com"])(
   "copies a group link with its channel context on %s",
   async (hostname) => {
     jsdom.reconfigure({ url: `https://${hostname}/` });
@@ -141,7 +141,7 @@ it.each(["taskmeow.ngrok.io", "taskmeow.com"])(
   }
 );
 
-it.each(["taskmeow.ngrok.io", "taskmeow.com"])(
+it.each(["dev.taskmeow.com", "taskmeow.com"])(
   "reuses the share tag when copying an existing shared task on %s",
   async (hostname) => {
     jsdom.reconfigure({ url: `https://${hostname}/` });
@@ -202,12 +202,12 @@ it("uses the same group link for Share in Teams", async () => {
   });
 });
 
-it.each(["taskmeow.ngrok.io", "taskmeow.com"])(
+it.each(["dev.taskmeow.com", "taskmeow.com"])(
   "copies links using the running app's domain on %s",
   async (hostname) => {
     jsdom.reconfigure({ url: `https://${hostname}/` });
     const otherHostname =
-      hostname === "taskmeow.com" ? "taskmeow.ngrok.io" : "taskmeow.com";
+      hostname === "taskmeow.com" ? "dev.taskmeow.com" : "taskmeow.com";
     tasksService.getShareUrl.mockResolvedValue(
       `https://${otherHostname}/?task=task-id&shareTag=share-token`
     );

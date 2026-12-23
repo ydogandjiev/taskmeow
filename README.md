@@ -39,7 +39,8 @@ Create a `.env` file at the root of the repository with the following values:
 ```bash
 APPSETTING_AAD_ApplicationId="<AAD App ID>"
 APPSETTING_AAD_ApplicationSecret="<AAD App Secret>"
-APPSETTING_AAD_BaseUri="<SSL Base Uri>"
+APPSETTING_AAD_BaseUri="https://dev.taskmeow.com"
+APPSETTING_HOSTNAME="dev.taskmeow.com"
 SQLCONNSTR_DbUri="<DB Uri>"
 SQLCONNSTR_DbUsername="<DB Username>"
 SQLCONNSTR_DbPassword="<DB Password>"
@@ -52,13 +53,26 @@ APPINSIGHTS_INSTRUMENTATIONKEY="AppInsights Instrumentation Key"
 yarn start
 ```
 
-### Start ngrok tunnel
+### Start Cloudflare Tunnel
 
-For authentication to work it's recommended to use an ngrok tunnel to hoist the localhost site to an SSL uri:
+Configure your Cloudflare Tunnel public hostname `dev.taskmeow.com` to forward to
+`http://localhost:3001`. Express serves the built React app on this port, so run
+`yarn build` initially and after frontend changes.
+
+For a locally managed named tunnel, install `cloudflared` and run:
 
 ```bash
-ngrok http 3001 --host-header=rewrite [--subdomain=<YOUR_SUBDOMAIN>]
+yarn tunnel <TUNNEL_NAME_OR_UUID>
 ```
+
+For a remotely managed tunnel, use the connector command from Cloudflare instead.
+Keep tunnel tokens and credentials outside the repository. If the connector is
+already running as a service, no additional tunnel process is needed.
+
+The development Entra redirect URLs, exposed API URI, Azure Bot messaging
+endpoint, and Teams app packages must use `dev.taskmeow.com`. After changing the
+manifests, upload the updated packages from `manifest/int/` or `manifest/sso-int/`
+to Teams. Production continues to use `taskmeow.com`.
 
 ## Building For Production
 

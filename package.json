@@ -85,7 +85,7 @@
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --write .",
     "prepare": "husky install",
-    "ngrok": "ngrok http 3001 --host-header=rewrite --subdomain=taskmeow",
+    "tunnel": "cloudflared tunnel run",
     "generate-api-key": "node scripts/generate-api-key.js"
   },
   "proxy": "http://localhost:3001",

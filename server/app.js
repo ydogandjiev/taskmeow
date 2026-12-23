@@ -29,7 +29,7 @@ const app = createMcpExpressApp({
     "localhost",
     "127.0.0.1",
     "taskmeow.com",
-    "taskmeow.ngrok.io",
+    "dev.taskmeow.com",
     process.env.APPSETTING_HOSTNAME,
   ],
 });

@@ -5,7 +5,7 @@
 ### 1. `ai-plugin.json` (Plugin Manifest v2.1)
 
 **Location**: Root directory
-**URL**: `https://taskmeow.ngrok.io/ai-plugin.json`
+**URL**: `https://dev.taskmeow.com/ai-plugin.json`
 **Status**: ✅ Valid and accessible
 
 **Key Features**:
@@ -36,7 +36,7 @@
       "reference_id": "TASKMEOW_API_KEY"
     },
     "spec": {
-      "url": "https://taskmeow.ngrok.io/openapi.json"
+      "url": "https://dev.taskmeow.com/openapi.json"
     }
   }],
   "capabilities": {
@@ -48,7 +48,7 @@
 ### 2. `server/copilot-openapi.json` (OpenAPI Spec)
 
 **Location**: Server directory
-**URL**: `https://taskmeow.ngrok.io/openapi.json`
+**URL**: `https://dev.taskmeow.com/openapi.json`
 **Status**: ✅ Valid and accessible
 
 **Key Features**:
@@ -84,7 +84,7 @@ From the schema:
 
 Copilot will:
 
-1. Fetch the OpenAPI spec from `https://taskmeow.ngrok.io/openapi.json`
+1. Fetch the OpenAPI spec from `https://dev.taskmeow.com/openapi.json`
 2. Read the operation `callMCPTool`
 3. Parse the examples to understand the 5 available tools
 4. Generate function descriptions from the examples
@@ -118,7 +118,7 @@ The plugin uses the existing **MCP (Model Context Protocol)** server:
 
 1. Go to **Settings** > **Integrated apps** > **Copilot** > **Manage plugins**
 2. Click **Add a plugin** > **API Plugin**
-3. Enter manifest URL: `https://taskmeow.ngrok.io/ai-plugin.json`
+3. Enter manifest URL: `https://dev.taskmeow.com/ai-plugin.json`
 4. Configure authentication:
    - Type: **API Key**
    - Reference ID: `TASKMEOW_API_KEY`
@@ -261,7 +261,7 @@ Then update the plugin in Admin Center with the new manifest URL.
 
 ### Manifest not loading?
 
-- Verify `https://taskmeow.ngrok.io/ai-plugin.json` is accessible
+- Verify `https://dev.taskmeow.com/ai-plugin.json` is accessible
 - Check JSON is valid with `jq`
 - Ensure HTTPS (HTTP won't work)
 
