@@ -74,6 +74,12 @@
     "vite": "^7.3.1",
     "vite-plugin-singlefile": "^2.3.0"
   },
+  "resolutions": {
+    "**/request/form-data": "^2.5.7",
+    "**/@slack/web-api/form-data": "^2.5.7",
+    "**/jsdom/form-data": "^3.0.6",
+    "**/proxy-addr": "^2.0.8"
+  },
   "scripts": {
     "install-msit": "node scripts/install-msit.js",
     "start": "concurrently \"react-scripts start\" \"nodemon server/server.js\"",
