@@ -86,7 +86,12 @@ class RestTasksService {
           "Content-Type": "application/json",
         },
       })
-      .then((result) => result.json());
+      .then((result) => {
+        if (!result.ok) {
+          throw new Error("Failed to update task.");
+        }
+        return result.json();
+      });
   }
 
   destroy(taskId, threadId) {

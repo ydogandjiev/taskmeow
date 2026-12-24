@@ -320,9 +320,11 @@ class Tasks extends Component {
         title: task.title,
         onStartConversation: (conversation) => {
           if (task._id === conversation.subEntityId) {
+            const listTask = this.state.tasks.find((t) => t._id === task._id);
+            if (!listTask) return;
             return this.saveUpdate(
               {
-                ...task,
+                ...listTask,
                 conversationId: conversation.conversationId,
               },
               true
@@ -420,24 +422,26 @@ class Tasks extends Component {
   }
 
   onStarredChange(task, isStarred) {
-    return this.saveUpdate({ ...task, starred: isStarred });
+    return this.saveUpdate({ ...task, starred: isStarred }).catch((error) => {
+      console.error("Could not save task:", error);
+    });
   }
 
   saveUpdate(task, skipStateUpdate) {
     const threadId = this.props.isGroup ? this.state.threadId : undefined;
-    const index = this.state.tasks.findIndex((item) => item._id === task._id);
-    const updatedList = [...this.state.tasks];
-    updatedList[index] = task;
     return this.withMutationGuard(tasksService.update(task, threadId)).then(
       (updatedTask) => {
         const savedTask = updatedTask || task;
         if (!skipStateUpdate) {
-          updatedList[index] = savedTask;
-          this.setState({
+          this.setState((prevState) => ({
             taskId: undefined,
             shareTag: undefined,
-            tasks: updatedList,
-          });
+            tasks: prevState.tasks.map((item) =>
+              item._id === task._id
+                ? { ...savedTask, conversationOpen: item.conversationOpen }
+                : item
+            ),
+          }));
         }
         return savedTask;
       }

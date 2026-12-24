@@ -24,7 +24,7 @@ jest.mock("../services/tasks.service");
 import * as microsoftTeams from "@microsoft/teams-js";
 jest.mock("@microsoft/teams-js", () => ({
   app: { getContext: jest.fn() },
-  conversations: { openConversation: jest.fn() },
+  conversations: { openConversation: jest.fn(), closeConversation: jest.fn() },
   pages: { backStack: { registerBackButtonHandler: jest.fn() } },
 }));
 
@@ -102,11 +102,54 @@ describe("Teams conversation association", () => {
       });
 
       expect(tasksService.update).toHaveBeenCalledWith(
-        { ...task, conversationId: "conversation-id" },
+        expect.objectContaining({ ...task, conversationId: "conversation-id" }),
         threadId
       );
     }
   );
+
+  it("syncs conversation metadata without saving or discarding detail edits", async () => {
+    const { container } = render(
+      <TestTasks isGroup={true} inTeams={true} threadId="team-id" />
+    );
+    fireEvent.click(await screen.findByText(task.title));
+    fireEvent.change(await screen.findByRole("textbox"), {
+      target: { value: "Unsaved title" },
+    });
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+    expect(
+      container.querySelector(".Task-conversation-open-icon")
+    ).toBeTruthy();
+
+    const firstOptions =
+      microsoftTeams.conversations.openConversation.mock.calls[0][0];
+    await act(async () => {
+      await firstOptions.onStartConversation({
+        conversationId: "conversation-id",
+        subEntityId: task._id,
+      });
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("Unsaved title");
+    expect(tasksService.update).toHaveBeenCalledWith(
+      expect.objectContaining({ title: task.title }),
+      "team-id"
+    );
+
+    act(() => firstOptions.onCloseConversation());
+    expect(
+      container.querySelector(".Task-conversation-closed-icon")
+    ).toBeTruthy();
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+
+    expect(microsoftTeams.conversations.openConversation).toHaveBeenCalledTimes(
+      2
+    );
+    expect(
+      microsoftTeams.conversations.openConversation.mock.calls[1][0]
+        .conversationId
+    ).toBe("conversation-id");
+    expect(screen.getByRole("textbox")).toHaveValue("Unsaved title");
+  });
 
   it("keeps task details open and reopens the saved conversation", async () => {
     const { container } = render(
@@ -140,6 +183,40 @@ describe("Teams conversation association", () => {
     ).toBe("conversation-id");
   });
 
+  it("preserves the open conversation when favoriting with a server response", async () => {
+    tasksService.update.mockImplementation((updatedTask) => {
+      const savedTask = { ...updatedTask };
+      delete savedTask.conversationOpen;
+      return Promise.resolve(savedTask);
+    });
+    const { container } = render(<TestTasks inTeams={true} />);
+    await screen.findByText(task.title);
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+    fireEvent.click(container.querySelector(".Task-unstarred-icon"));
+    await waitFor(() => {
+      expect(container.querySelector(".Task-starred-icon")).toBeTruthy();
+    });
+    expect(
+      container.querySelector(".Task-conversation-open-icon")
+    ).toBeTruthy();
+    fireEvent.click(container.querySelector(".Task-conversation-open-icon"));
+    expect(microsoftTeams.conversations.closeConversation).toHaveBeenCalled();
+  });
+
+  it("keeps edits open and shows an error when saving fails", async () => {
+    tasksService.update.mockRejectedValueOnce(new Error("Failed to update"));
+    render(<TestTasks isGroup={true} inTeams={true} />);
+    fireEvent.click(await screen.findByText(task.title));
+    fireEvent.change(await screen.findByRole("textbox"), {
+      target: { value: "Edited title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not save the task"
+    );
+    expect(screen.getByRole("textbox")).toHaveValue("Edited title");
+  });
+
   it("keeps task details open when saving a new conversation fails", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
     tasksService.update.mockRejectedValueOnce(new Error("Network error"));
@@ -161,7 +238,7 @@ describe("Teams conversation association", () => {
 
     expect(screen.getByRole("textbox")).toHaveValue(task.title);
     expect(tasksService.update).toHaveBeenCalledWith(
-      { ...task, conversationId: "conversation-id" },
+      expect.objectContaining({ ...task, conversationId: "conversation-id" }),
       "team-id"
     );
   });
