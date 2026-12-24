@@ -21,6 +21,13 @@ jest.mock("../services/auth.service");
 import tasksService from "../services/tasks.service";
 jest.mock("../services/tasks.service");
 
+import * as microsoftTeams from "@microsoft/teams-js";
+jest.mock("@microsoft/teams-js", () => ({
+  app: { getContext: jest.fn() },
+  conversations: { openConversation: jest.fn() },
+  pages: { backStack: { registerBackButtonHandler: jest.fn() } },
+}));
+
 import userService from "../services/user.service";
 jest.mock("../services/user.service");
 jest.mock("./UserTile", () => () => null);
@@ -55,6 +62,109 @@ it("opens the group list from a copied link outside Teams", async () => {
     expect(tasksService.get).toHaveBeenCalledWith("team-id");
   });
   unmount();
+});
+
+describe("Teams conversation association", () => {
+  const task = { _id: "task-id", title: "Plan the release", order: 0 };
+  const TestTasks = wrapWithBackend(Tasks);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    tasksService.get.mockResolvedValue([task]);
+    tasksService.update.mockImplementation((updatedTask) =>
+      Promise.resolve(updatedTask)
+    );
+    tasksService.subscribe.mockReturnValue(jest.fn());
+    microsoftTeams.app.getContext.mockResolvedValue({
+      team: { internalId: "team-id" },
+    });
+  });
+
+  it.each([
+    ["personal", {}, undefined],
+    ["shared", { isGroup: true }, "team-id"],
+  ])(
+    "saves a %s task conversation in its own context",
+    async (_, props, threadId) => {
+      const { container } = render(<TestTasks {...props} inTeams={true} />);
+      await screen.findByText(task.title);
+      fireEvent.click(
+        container.querySelector(".Task-conversation-closed-icon")
+      );
+
+      const options =
+        microsoftTeams.conversations.openConversation.mock.calls[0][0];
+      await act(async () => {
+        await options.onStartConversation({
+          conversationId: "conversation-id",
+          subEntityId: task._id,
+        });
+      });
+
+      expect(tasksService.update).toHaveBeenCalledWith(
+        { ...task, conversationId: "conversation-id" },
+        threadId
+      );
+    }
+  );
+
+  it("keeps task details open and reopens the saved conversation", async () => {
+    const { container } = render(
+      <TestTasks isGroup={true} inTeams={true} threadId="team-id" />
+    );
+    fireEvent.click(await screen.findByText(task.title));
+    await screen.findByRole("textbox");
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+
+    const firstOptions =
+      microsoftTeams.conversations.openConversation.mock.calls[0][0];
+    await act(async () => {
+      await firstOptions.onStartConversation({
+        conversationId: "conversation-id",
+        subEntityId: task._id,
+      });
+    });
+    expect(screen.getByRole("textbox")).toHaveValue(task.title);
+
+    act(() => firstOptions.onCloseConversation());
+    fireEvent.click(screen.getByRole("button", { name: "Back to list" }));
+    await screen.findByText("Our Tasks");
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+
+    expect(microsoftTeams.conversations.openConversation).toHaveBeenCalledTimes(
+      2
+    );
+    expect(
+      microsoftTeams.conversations.openConversation.mock.calls[1][0]
+        .conversationId
+    ).toBe("conversation-id");
+  });
+
+  it("keeps task details open when saving a new conversation fails", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    tasksService.update.mockRejectedValueOnce(new Error("Network error"));
+    const { container } = render(
+      <TestTasks isGroup={true} inTeams={true} threadId="team-id" />
+    );
+    fireEvent.click(await screen.findByText(task.title));
+    await screen.findByRole("textbox");
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+
+    const options =
+      microsoftTeams.conversations.openConversation.mock.calls[0][0];
+    await act(async () => {
+      await options.onStartConversation({
+        conversationId: "conversation-id",
+        subEntityId: task._id,
+      });
+    });
+
+    expect(screen.getByRole("textbox")).toHaveValue(task.title);
+    expect(tasksService.update).toHaveBeenCalledWith(
+      { ...task, conversationId: "conversation-id" },
+      "team-id"
+    );
+  });
 });
 
 describe("task completion", () => {

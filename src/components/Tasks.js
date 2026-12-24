@@ -320,18 +320,32 @@ class Tasks extends Component {
         title: task.title,
         onStartConversation: (conversation) => {
           if (task._id === conversation.subEntityId) {
-            this.saveUpdate({
-              ...task,
-              conversationId: conversation.conversationId,
-            }).then((updatedTask) => {
-              this.setState((prevState) => {
-                return {
-                  tasks: prevState.tasks
-                    .map((t) => (t._id === updatedTask._id ? updatedTask : t))
-                    .sort((a, b) => a.order - b.order),
-                };
+            return this.saveUpdate(
+              {
+                ...task,
+                conversationId: conversation.conversationId,
+              },
+              true
+            )
+              .then((updatedTask) => {
+                this.setState((prevState) => {
+                  return {
+                    tasks: prevState.tasks
+                      .map((t) =>
+                        t._id === updatedTask._id
+                          ? {
+                              ...updatedTask,
+                              conversationOpen: t.conversationOpen,
+                            }
+                          : t
+                      )
+                      .sort((a, b) => a.order - b.order),
+                  };
+                });
+              })
+              .catch((error) => {
+                console.error("Could not save conversation:", error);
               });
-            });
           }
         },
         onCloseConversation: () => {
@@ -415,14 +429,17 @@ class Tasks extends Component {
     const updatedList = [...this.state.tasks];
     updatedList[index] = task;
     return this.withMutationGuard(tasksService.update(task, threadId)).then(
-      () => {
+      (updatedTask) => {
+        const savedTask = updatedTask || task;
         if (!skipStateUpdate) {
+          updatedList[index] = savedTask;
           this.setState({
             taskId: undefined,
             shareTag: undefined,
             tasks: updatedList,
           });
         }
+        return savedTask;
       }
     );
   }
@@ -472,6 +489,7 @@ class Tasks extends Component {
                   task={task}
                   completing={this.state.completingTaskIds.includes(task._id)}
                   inTeams={this.props.inTeams}
+                  supportsConversation={true}
                   conversationOpen={this.state.conversationOpen}
                   onMoveTask={(dragIndex, hoverIndex) =>
                     this.handleMoveTask(dragIndex, hoverIndex)
@@ -485,6 +503,8 @@ class Tasks extends Component {
                     this.onStarredChange(task, isStarred)
                   }
                   onCheckedChange={(task) => this.onTaskComplete(task)}
+                  openConversation={(task) => this.handleOpenConversation(task)}
+                  closeConversation={() => this.handleCloseConversation()}
                 />
               ))}
             </ul>
