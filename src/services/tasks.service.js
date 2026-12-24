@@ -8,10 +8,13 @@ class TasksService {
     const params = new URLSearchParams(url.search);
     if (params.get("useTest")) {
       this.tasksService = new MockTasksService();
+      this.supportsConversation = true;
     } else if (params.get("useGraph")) {
       this.tasksService = new GraphTasksService();
+      this.supportsConversation = false;
     } else {
       this.tasksService = new RestTasksService();
+      this.supportsConversation = true;
     }
   }
 

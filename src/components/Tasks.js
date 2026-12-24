@@ -493,7 +493,7 @@ class Tasks extends Component {
                   task={task}
                   completing={this.state.completingTaskIds.includes(task._id)}
                   inTeams={this.props.inTeams}
-                  supportsConversation={true}
+                  supportsConversation={tasksService.supportsConversation}
                   conversationOpen={this.state.conversationOpen}
                   onMoveTask={(dragIndex, hoverIndex) =>
                     this.handleMoveTask(dragIndex, hoverIndex)
@@ -534,7 +534,7 @@ class Tasks extends Component {
             taskList={this.state.tasks}
             isListLoading={this.state.loading}
             inTeams={this.props.inTeams}
-            supportsConversation={true}
+            supportsConversation={tasksService.supportsConversation}
             conversationOpen={this.state.conversationOpen}
             completing={this.state.completingTaskIds.includes(taskId)}
             completionError={

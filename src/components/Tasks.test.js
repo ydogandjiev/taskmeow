@@ -70,6 +70,7 @@ describe("Teams conversation association", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    tasksService.supportsConversation = true;
     tasksService.get.mockResolvedValue([task]);
     tasksService.update.mockImplementation((updatedTask) =>
       Promise.resolve(updatedTask)
@@ -79,6 +80,28 @@ describe("Teams conversation association", () => {
       team: { internalId: "team-id" },
     });
   });
+
+  it.each([false, true])(
+    "hides unsupported chat actions for group=%s",
+    async (isGroup) => {
+      tasksService.supportsConversation = false;
+      const { container } = render(
+        <TestTasks inTeams={true} isGroup={isGroup} />
+      );
+      fireEvent.click(await screen.findByText(task.title));
+      await screen.findByRole("textbox");
+      expect(container.querySelector(".Task-conversation-link")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Back to list" }));
+      await screen.findByText(task.title);
+      expect(
+        screen.queryByRole("button", { name: "Open conversation" })
+      ).not.toBeInTheDocument();
+      expect(
+        microsoftTeams.conversations.openConversation
+      ).not.toHaveBeenCalled();
+    }
+  );
 
   it.each([
     ["personal", {}, undefined],
