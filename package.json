@@ -66,7 +66,7 @@
     "husky": ">=6",
     "lint-staged": ">=10",
     "mongodb-memory-server": "^12.0.0",
-    "nodemon": "^1.19.1",
+    "nodemon": "^3.1.11",
     "prettier": "2.6.2",
     "react-dnd-test-backend": "^15.1.1",
     "react-dnd-test-utils": "^15.1.1",
@@ -79,7 +79,9 @@
     "**/request/form-data": "^2.5.7",
     "**/@slack/web-api/form-data": "^2.5.7",
     "**/jsdom/form-data": "^3.0.6",
-    "**/proxy-addr": "^2.0.8"
+    "**/proxy-addr": "^2.0.8",
+    "**/cross-spawn": "^7.1.2",
+    "**/websocket-driver": "0.8.0"
   },
   "scripts": {
     "install-msit": "node scripts/install-msit.js",
