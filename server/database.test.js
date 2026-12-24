@@ -10,6 +10,7 @@ import Task from "./task-model.js";
 import taskService from "./task-service.js";
 import groupService from "./group-service.js";
 import taskEvents from "./task-events.js";
+import { createTaskToolResult } from "./task-widget.js";
 
 const environmentKeys = [
   "SQLCONNSTR_DbUri",
@@ -115,7 +116,50 @@ for (const scope of ["User", "Group"]) {
       unsubscribe();
     }
   });
+
+  test(`personal/shared task creation preserves supplied ${scope} fields`, async () => {
+    const owner = new mongoose.Types.ObjectId();
+    const created = await taskService[`createFor${scope}`](
+      owner,
+      "Supplied task fields",
+      0,
+      false,
+      "conversation-id"
+    );
+
+    assert.equal(created.order, 0);
+    assert.equal(created.starred, false);
+    assert.equal(created.conversationId, "conversation-id");
+    const persisted = await Task.findById(created.id);
+    assert.equal(persisted.order, 0);
+    assert.equal(persisted.starred, false);
+    assert.equal(persisted.conversationId, "conversation-id");
+
+    await taskService[`removeFor${scope}`](owner, created.id);
+  });
 }
+
+test("widget task creation uses the common personal task creation contract", async () => {
+  const owner = new mongoose.Types.ObjectId();
+  const events = [];
+  const unsubscribe = taskEvents.subscribeUser(owner, (event) =>
+    events.push(event)
+  );
+  try {
+    const result = await createTaskToolResult(
+      { user: { _id: owner } },
+      { title: "Widget task", starred: true }
+    );
+    const { task } = JSON.parse(result.content[0].text);
+
+    assert.equal(task.title, "Widget task");
+    assert.equal(task.starred, true);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].task.starred, true);
+  } finally {
+    unsubscribe();
+  }
+});
 
 test("group upserts return the saved group and removal returns the deleted group", async () => {
   const group = await groupService.create("test-thread", "https://example.com");

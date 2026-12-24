@@ -111,10 +111,22 @@ function getTasks(taskContext) {
     : taskService.getForUser(taskContext.user._id);
 }
 
-function createTask(taskContext, title) {
+function createTask(taskContext, title, order, starred, conversationId) {
   return taskContext.group
-    ? taskService.createForGroup(taskContext.group._id, title)
-    : taskService.createForUser(taskContext.user._id, title);
+    ? taskService.createForGroup(
+        taskContext.group._id,
+        title,
+        order,
+        starred,
+        conversationId
+      )
+    : taskService.createForUser(
+        taskContext.user._id,
+        title,
+        order,
+        starred,
+        conversationId
+      );
 }
 
 function updateTask(taskContext, taskId, title, order, starred) {
@@ -151,11 +163,7 @@ export async function createTaskToolResult(
     throw new Error("Task title is required and must be a non-empty string");
   }
 
-  const task = await createTask(taskContext, title.trim());
-  if (starred) {
-    task.starred = true;
-    await task.save();
-  }
+  const task = await createTask(taskContext, title.trim(), undefined, starred);
 
   return {
     content: [
