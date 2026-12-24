@@ -33,7 +33,7 @@
     "random-number-csprng": "^1.0.2",
     "request": "^2.88.0",
     "request-promise": "^4.2.4",
-    "uuid": "^14.0.0",
+    "uuid": "^14.0.1",
     "zod": "^4.6.7"
   },
   "resolutions": {
