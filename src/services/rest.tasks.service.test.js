@@ -33,8 +33,9 @@ it("can get tasks", (done) => {
 it("can create task", (done) => {
   const mockTask = {
     title: "fakeTitle",
-    order: 100,
+    order: 0,
     starred: false,
+    conversationId: "conversation-id",
   };
 
   const mockResponse = new Response(
@@ -58,10 +59,35 @@ it("can create task", (done) => {
     });
     expect(task._id).toEqual("fakeId");
     expect(task.title).toEqual("fakeTitle");
-    expect(task.order).toEqual(100);
+    expect(task.order).toEqual(0);
     expect(task.starred).toEqual(false);
+    expect(task.conversationId).toEqual("conversation-id");
     done();
   });
+});
+
+it("can create a shared task with supplied fields", async () => {
+  const mockTask = {
+    title: "fakeTitle",
+    order: 0,
+    starred: false,
+    conversationId: "conversation-id",
+  };
+  authService.fetch.mockResolvedValue(
+    new Response(JSON.stringify({ _id: "fakeId", ...mockTask }))
+  );
+
+  const tasksService = new RestTasksService();
+  const task = await tasksService.create(mockTask, "team-id");
+
+  expect(authService.fetch).toHaveBeenCalledWith(
+    "/api/groups/team-id/tasks",
+    expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify(mockTask),
+    })
+  );
+  expect(task).toEqual({ _id: "fakeId", ...mockTask });
 });
 
 it("can update task", (done) => {

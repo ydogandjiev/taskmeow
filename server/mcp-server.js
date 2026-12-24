@@ -191,7 +191,7 @@ function createMcpServer({ authenticatedEmail, authType }) {
     },
     async ({ title, starred = false }) => {
       const user = await getUserByEmail(authenticatedEmail);
-      return createTaskToolResult(user, { title, starred });
+      return createTaskToolResult({ user }, { title, starred });
     }
   );
 
