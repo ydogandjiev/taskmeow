@@ -6,7 +6,7 @@ type Query {
 type Mutation {
   createTask(
     title: String!
-    order: Float!
+    order: Float
     starred: Boolean
     conversationId: String
   ): Task!

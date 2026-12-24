@@ -29,18 +29,34 @@ function getShareUrl(task) {
   );
 }
 
-function createForUser(userId, title) {
-  return new Task({ title, user: userId }).save().then((task) => {
-    taskEvents.emitUserTaskChange(userId, "created", task);
-    return task;
-  });
+function createForUser(userId, title, order, starred, conversationId) {
+  return new Task({
+    title,
+    user: userId,
+    order,
+    starred,
+    conversationId,
+  })
+    .save()
+    .then((task) => {
+      taskEvents.emitUserTaskChange(userId, "created", task);
+      return task;
+    });
 }
 
-function createForGroup(groupId, title) {
-  return new Task({ title, group: groupId }).save().then((task) => {
-    taskEvents.emitGroupTaskChange(groupId, "created", task);
-    return task;
-  });
+function createForGroup(groupId, title, order, starred, conversationId) {
+  return new Task({
+    title,
+    group: groupId,
+    order,
+    starred,
+    conversationId,
+  })
+    .save()
+    .then((task) => {
+      taskEvents.emitGroupTaskChange(groupId, "created", task);
+      return task;
+    });
 }
 
 function updateForUser(userId, taskId, title, order, starred, conversationId) {

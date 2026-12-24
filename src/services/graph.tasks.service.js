@@ -31,9 +31,14 @@ class GraphTasksService {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          query: `mutation { createTask(title: "${task.title}", order: ${
-            task.order
-          }, starred: ${!!task.starred}) { _id title starred order conversationId } }`,
+          query:
+            "mutation CreateTask($title: String!, $order: Float, $starred: Boolean, $conversationId: String) { createTask(title: $title, order: $order, starred: $starred, conversationId: $conversationId) { _id title starred order conversationId } }",
+          variables: {
+            title: task.title,
+            order: task.order,
+            starred: task.starred,
+            conversationId: task.conversationId,
+          },
         }),
       })
       .then((result) => result.json())

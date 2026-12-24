@@ -39,8 +39,9 @@ it("can get tasks", (done) => {
 it("can create task", (done) => {
   const mockTask = {
     title: "fakeTitle",
-    order: 100,
+    order: 0,
     starred: false,
+    conversationId: "conversation-id",
   };
 
   const mockResponse = new Response(
@@ -60,15 +61,35 @@ it("can create task", (done) => {
     expect(authService.fetch).toHaveBeenCalledTimes(1);
     expect(authService.fetch).toHaveBeenCalledWith("/graphql", {
       method: "POST",
-      body: '{"query":"mutation { createTask(title: \\"fakeTitle\\", order: 100, starred: false) { _id title starred order conversationId } }"}',
+      body: '{"query":"mutation CreateTask($title: String!, $order: Float, $starred: Boolean, $conversationId: String) { createTask(title: $title, order: $order, starred: $starred, conversationId: $conversationId) { _id title starred order conversationId } }","variables":{"title":"fakeTitle","order":0,"starred":false,"conversationId":"conversation-id"}}',
       headers: { "Content-Type": "application/json" },
     });
 
     expect(task._id).toEqual("fakeId");
     expect(task.title).toEqual("fakeTitle");
-    expect(task.order).toEqual(100);
+    expect(task.order).toEqual(0);
     expect(task.starred).toEqual(false);
+    expect(task.conversationId).toEqual("conversation-id");
     done();
+  });
+});
+
+it("omits unspecified GraphQL creation fields", async () => {
+  authService.fetch.mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        data: { createTask: { _id: "fakeId", title: "fakeTitle" } },
+      })
+    )
+  );
+  const tasksService = new GraphTasksService();
+
+  await tasksService.create({ title: "fakeTitle" });
+
+  expect(authService.fetch).toHaveBeenCalledWith("/graphql", {
+    method: "POST",
+    body: '{"query":"mutation CreateTask($title: String!, $order: Float, $starred: Boolean, $conversationId: String) { createTask(title: $title, order: $order, starred: $starred, conversationId: $conversationId) { _id title starred order conversationId } }","variables":{"title":"fakeTitle"}}',
+    headers: { "Content-Type": "application/json" },
   });
 });
 
