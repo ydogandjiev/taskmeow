@@ -32,7 +32,7 @@ class EmbedWidget extends Component {
 
       const tasks = await response.json();
       this.setState({
-        tasks: tasks.sort((a, b) => b.order - a.order),
+        tasks: tasks.sort((a, b) => a.order - b.order),
         loading: false,
       });
     } catch (error) {
@@ -61,6 +61,10 @@ class EmbedWidget extends Component {
         },
         body: JSON.stringify({
           title: newTaskTitle.trim(),
+          order:
+            tasks.length > 0
+              ? Math.min(...tasks.map((task) => task.order)) - 100
+              : 0,
         }),
       });
 

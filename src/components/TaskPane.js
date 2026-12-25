@@ -48,6 +48,7 @@ const TaskPane = (props) => {
   const [loading, setLoading] = useState(true);
   const [copying, setCopying] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [shareMessage, setShareMessage] = useState(
     isGroupRoute ? groupShareMessage : ""
   );
@@ -85,6 +86,26 @@ const TaskPane = (props) => {
         });
     }
   }, [activeTask, taskId, shareTag, taskList, isListLoading]);
+
+  useEffect(() => {
+    const listTask = taskList?.find((task) => task._id === taskId);
+    if (!listTask) return;
+    setActiveTask((current) => {
+      if (
+        !current ||
+        current._id !== listTask._id ||
+        (current.conversationId === listTask.conversationId &&
+          current.conversationOpen === listTask.conversationOpen)
+      ) {
+        return current;
+      }
+      return {
+        ...current,
+        conversationId: listTask.conversationId,
+        conversationOpen: listTask.conversationOpen,
+      };
+    });
+  }, [taskId, taskList]);
 
   useEffect(() => {
     // Register Teams back button handler when viewing task details
@@ -130,10 +151,15 @@ const TaskPane = (props) => {
   };
 
   const saveEdit = () => {
+    setSaveError("");
     if (isListItem) {
-      saveEditToListItem(activeTask);
+      saveEditToListItem(activeTask).catch(() => {
+        setSaveError("Could not save the task. Please try again.");
+      });
     } else {
-      tasksService.update(activeTask);
+      tasksService.update(activeTask).catch(() => {
+        setSaveError("Could not save the task. Please try again.");
+      });
     }
   };
 
@@ -304,6 +330,14 @@ const TaskPane = (props) => {
                     role="alert"
                   >
                     {completionError}
+                  </MessageBar>
+                )}
+                {saveError && (
+                  <MessageBar
+                    messageBarType={MessageBarType.error}
+                    role="alert"
+                  >
+                    {saveError}
                   </MessageBar>
                 )}
                 <PrimaryButton

@@ -21,6 +21,13 @@ jest.mock("../services/auth.service");
 import tasksService from "../services/tasks.service";
 jest.mock("../services/tasks.service");
 
+import * as microsoftTeams from "@microsoft/teams-js";
+jest.mock("@microsoft/teams-js", () => ({
+  app: { getContext: jest.fn() },
+  conversations: { openConversation: jest.fn(), closeConversation: jest.fn() },
+  pages: { backStack: { registerBackButtonHandler: jest.fn() } },
+}));
+
 import userService from "../services/user.service";
 jest.mock("../services/user.service");
 jest.mock("./UserTile", () => () => null);
@@ -55,6 +62,209 @@ it("opens the group list from a copied link outside Teams", async () => {
     expect(tasksService.get).toHaveBeenCalledWith("team-id");
   });
   unmount();
+});
+
+describe("Teams conversation association", () => {
+  const task = { _id: "task-id", title: "Plan the release", order: 0 };
+  const TestTasks = wrapWithBackend(Tasks);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    tasksService.supportsConversation = true;
+    tasksService.get.mockResolvedValue([task]);
+    tasksService.update.mockImplementation((updatedTask) =>
+      Promise.resolve(updatedTask)
+    );
+    tasksService.subscribe.mockReturnValue(jest.fn());
+    microsoftTeams.app.getContext.mockResolvedValue({
+      team: { internalId: "team-id" },
+    });
+  });
+
+  it.each([false, true])(
+    "hides unsupported chat actions for group=%s",
+    async (isGroup) => {
+      tasksService.supportsConversation = false;
+      const { container } = render(
+        <TestTasks inTeams={true} isGroup={isGroup} />
+      );
+      fireEvent.click(await screen.findByText(task.title));
+      await screen.findByRole("textbox");
+      expect(container.querySelector(".Task-conversation-link")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Back to list" }));
+      await screen.findByText(task.title);
+      expect(
+        screen.queryByRole("button", { name: "Open conversation" })
+      ).not.toBeInTheDocument();
+      expect(
+        microsoftTeams.conversations.openConversation
+      ).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ["personal", {}, undefined],
+    ["shared", { isGroup: true }, "team-id"],
+  ])(
+    "saves a %s task conversation in its own context",
+    async (_, props, threadId) => {
+      const { container } = render(<TestTasks {...props} inTeams={true} />);
+      await screen.findByText(task.title);
+      fireEvent.click(
+        container.querySelector(".Task-conversation-closed-icon")
+      );
+
+      const options =
+        microsoftTeams.conversations.openConversation.mock.calls[0][0];
+      await act(async () => {
+        await options.onStartConversation({
+          conversationId: "conversation-id",
+          subEntityId: task._id,
+        });
+      });
+
+      expect(tasksService.update).toHaveBeenCalledWith(
+        expect.objectContaining({ ...task, conversationId: "conversation-id" }),
+        threadId
+      );
+    }
+  );
+
+  it("syncs conversation metadata without saving or discarding detail edits", async () => {
+    const { container } = render(
+      <TestTasks isGroup={true} inTeams={true} threadId="team-id" />
+    );
+    fireEvent.click(await screen.findByText(task.title));
+    fireEvent.change(await screen.findByRole("textbox"), {
+      target: { value: "Unsaved title" },
+    });
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+    expect(
+      container.querySelector(".Task-conversation-open-icon")
+    ).toBeTruthy();
+
+    const firstOptions =
+      microsoftTeams.conversations.openConversation.mock.calls[0][0];
+    await act(async () => {
+      await firstOptions.onStartConversation({
+        conversationId: "conversation-id",
+        subEntityId: task._id,
+      });
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("Unsaved title");
+    expect(tasksService.update).toHaveBeenCalledWith(
+      expect.objectContaining({ title: task.title }),
+      "team-id"
+    );
+
+    act(() => firstOptions.onCloseConversation());
+    expect(
+      container.querySelector(".Task-conversation-closed-icon")
+    ).toBeTruthy();
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+
+    expect(microsoftTeams.conversations.openConversation).toHaveBeenCalledTimes(
+      2
+    );
+    expect(
+      microsoftTeams.conversations.openConversation.mock.calls[1][0]
+        .conversationId
+    ).toBe("conversation-id");
+    expect(screen.getByRole("textbox")).toHaveValue("Unsaved title");
+  });
+
+  it("keeps task details open and reopens the saved conversation", async () => {
+    const { container } = render(
+      <TestTasks isGroup={true} inTeams={true} threadId="team-id" />
+    );
+    fireEvent.click(await screen.findByText(task.title));
+    await screen.findByRole("textbox");
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+
+    const firstOptions =
+      microsoftTeams.conversations.openConversation.mock.calls[0][0];
+    await act(async () => {
+      await firstOptions.onStartConversation({
+        conversationId: "conversation-id",
+        subEntityId: task._id,
+      });
+    });
+    expect(screen.getByRole("textbox")).toHaveValue(task.title);
+
+    act(() => firstOptions.onCloseConversation());
+    fireEvent.click(screen.getByRole("button", { name: "Back to list" }));
+    await screen.findByText("Our Tasks");
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+
+    expect(microsoftTeams.conversations.openConversation).toHaveBeenCalledTimes(
+      2
+    );
+    expect(
+      microsoftTeams.conversations.openConversation.mock.calls[1][0]
+        .conversationId
+    ).toBe("conversation-id");
+  });
+
+  it("preserves the open conversation when favoriting with a server response", async () => {
+    tasksService.update.mockImplementation((updatedTask) => {
+      const savedTask = { ...updatedTask };
+      delete savedTask.conversationOpen;
+      return Promise.resolve(savedTask);
+    });
+    const { container } = render(<TestTasks inTeams={true} />);
+    await screen.findByText(task.title);
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+    fireEvent.click(container.querySelector(".Task-unstarred-icon"));
+    await waitFor(() => {
+      expect(container.querySelector(".Task-starred-icon")).toBeTruthy();
+    });
+    expect(
+      container.querySelector(".Task-conversation-open-icon")
+    ).toBeTruthy();
+    fireEvent.click(container.querySelector(".Task-conversation-open-icon"));
+    expect(microsoftTeams.conversations.closeConversation).toHaveBeenCalled();
+  });
+
+  it("keeps edits open and shows an error when saving fails", async () => {
+    tasksService.update.mockRejectedValueOnce(new Error("Failed to update"));
+    render(<TestTasks isGroup={true} inTeams={true} />);
+    fireEvent.click(await screen.findByText(task.title));
+    fireEvent.change(await screen.findByRole("textbox"), {
+      target: { value: "Edited title" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not save the task"
+    );
+    expect(screen.getByRole("textbox")).toHaveValue("Edited title");
+  });
+
+  it("keeps task details open when saving a new conversation fails", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    tasksService.update.mockRejectedValueOnce(new Error("Network error"));
+    const { container } = render(
+      <TestTasks isGroup={true} inTeams={true} threadId="team-id" />
+    );
+    fireEvent.click(await screen.findByText(task.title));
+    await screen.findByRole("textbox");
+    fireEvent.click(container.querySelector(".Task-conversation-closed-icon"));
+
+    const options =
+      microsoftTeams.conversations.openConversation.mock.calls[0][0];
+    await act(async () => {
+      await options.onStartConversation({
+        conversationId: "conversation-id",
+        subEntityId: task._id,
+      });
+    });
+
+    expect(screen.getByRole("textbox")).toHaveValue(task.title);
+    expect(tasksService.update).toHaveBeenCalledWith(
+      expect.objectContaining({ ...task, conversationId: "conversation-id" }),
+      "team-id"
+    );
+  });
 });
 
 describe("task completion", () => {
@@ -276,5 +486,118 @@ describe("task completion", () => {
     );
     expect(tasksService.destroy).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox")).toHaveValue(task.title);
+  });
+});
+
+describe("task ordering persistence", () => {
+  const task = (id, order) => ({ _id: id, title: id, order });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    tasksService.update.mockImplementation((updatedTask) =>
+      Promise.resolve(updatedTask)
+    );
+  });
+
+  it.each([
+    ["first", [task("last", 200), task("first", 0), task("middle", 100)]],
+    ["middle", [task("first", 0), task("last", 200), task("middle", 100)]],
+    ["last", [task("middle", 100), task("first", 0), task("last", 200)]],
+  ])("persists stable ranks when a task moves to the %s", async (_, tasks) => {
+    const component = new Tasks({ isGroup: true, threadId: "team-id" });
+    component.state = { ...component.state, tasks };
+    component.setState = jest.fn();
+
+    await component.handleDropTask(tasks[0]._id);
+
+    const expectedUpdates = tasks
+      .map((item, index) => ({ ...item, order: index * 100 }))
+      .filter((item, index) => item.order !== tasks[index].order)
+      .map((item) => [item, "team-id"]);
+    expect(tasksService.update.mock.calls).toEqual(expectedUpdates);
+  });
+
+  it("keeps repeated moves on stable integer ranks", async () => {
+    const component = new Tasks({});
+    component.state = {
+      ...component.state,
+      tasks: [task("three", 200), task("one", 0), task("two", 100)],
+    };
+    component.setState = jest.fn();
+
+    await component.handleDropTask("three");
+    component.state.tasks = [
+      task("three", 0),
+      task("two", 200),
+      task("one", 100),
+    ];
+    await component.handleDropTask("two");
+
+    expect(tasksService.update).toHaveBeenCalledTimes(5);
+    expect(tasksService.update.mock.calls.slice(-2)).toEqual([
+      [task("two", 100), undefined],
+      [task("one", 200), undefined],
+    ]);
+  });
+
+  it("renders the saved order again after reloading the task list", async () => {
+    const TestTasks = wrapWithBackend(Tasks);
+    tasksService.get.mockResolvedValue([
+      task("last", 200),
+      task("first", 0),
+      task("middle", 100),
+    ]);
+    tasksService.subscribe.mockReturnValue(jest.fn());
+    const { container, unmount } = render(<TestTasks />);
+
+    await screen.findByText("My Tasks");
+    expect(
+      Array.from(
+        container.querySelectorAll(".Task-title div"),
+        (element) => element.textContent
+      )
+    ).toEqual(["first", "middle", "last"]);
+    unmount();
+  });
+
+  it("refreshes the list after a failed order save", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    tasksService.update
+      .mockRejectedValueOnce(new Error("Network error"))
+      .mockResolvedValue(task("one", 100))
+      .mockResolvedValue(task("two", 200));
+    const component = new Tasks({});
+    component.state = {
+      ...component.state,
+      tasks: [task("three", 200), task("one", 0), task("two", 100)],
+    };
+    component.setState = jest.fn();
+    component.refreshTasks = jest.fn().mockResolvedValue(false);
+
+    await component.handleDropTask("three");
+
+    expect(component.refreshTasks).toHaveBeenCalledTimes(1);
+    expect(component.setState).toHaveBeenCalledWith({
+      orderError: "Could not save task order. Please try again.",
+    });
+    expect(component.setState).toHaveBeenCalledWith({
+      tasks: [task("one", 0), task("two", 100), task("three", 200)],
+    });
+  });
+
+  it("does not use the personal scope when a shared list has no thread ID", async () => {
+    const component = new Tasks({ isGroup: true });
+    component.state = {
+      ...component.state,
+      tasks: [task("one", 200), task("two", 0)],
+    };
+    component.setState = jest.fn();
+
+    await component.handleDropTask("one");
+
+    expect(tasksService.update).not.toHaveBeenCalled();
+    expect(component.setState).toHaveBeenCalledWith({
+      orderError: "The channel or chat for this task is unavailable.",
+    });
   });
 });

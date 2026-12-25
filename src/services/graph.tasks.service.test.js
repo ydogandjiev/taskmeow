@@ -111,7 +111,7 @@ it("can update task", (done) => {
     expect(authService.fetch).toHaveBeenCalledTimes(1);
     expect(authService.fetch).toHaveBeenCalledWith("/graphql", {
       method: "POST",
-      body: '{"query":"mutation { updateTask(id: \\"fakeId\\", title: \\"fakeTitle\\", order: 100, starred: false) { _id title starred order conversationId } }"}',
+      body: '{"query":"mutation UpdateTask($id: ID!, $title: String, $order: Float, $starred: Boolean) { updateTask(id: $id, title: $title, order: $order, starred: $starred) { _id title starred order conversationId } }","variables":{"id":"fakeId","title":"fakeTitle","order":100,"starred":false}}',
       headers: { "Content-Type": "application/json" },
     });
 
@@ -121,6 +121,17 @@ it("can update task", (done) => {
     expect(task.starred).toEqual(false);
     done();
   });
+});
+
+it("rejects failed task updates", async () => {
+  authService.fetch.mockResolvedValue(
+    new Response(JSON.stringify({ errors: [{ message: "Update failed" }] }))
+  );
+  const tasksService = new GraphTasksService();
+
+  await expect(
+    tasksService.update({ _id: "fakeId", order: 0 })
+  ).rejects.toEqual("Update failed");
 });
 
 it("can destroy task", (done) => {
