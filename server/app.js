@@ -13,7 +13,6 @@ import authService from "./auth-service.js";
 import bot from "./bot-service.js";
 import rest from "./routes/rest.js";
 import graph from "./routes/graph.js";
-import slack from "./routes/slack.js";
 import mcpServer from "./mcp-server.js";
 
 // Connect to MongoDB
@@ -40,7 +39,6 @@ app.use(cors());
 // MCP server endpoints
 
 app.use(logger("dev"));
-app.use(slack);
 app.use("/mcp", mcpServer);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));

@@ -42,7 +42,6 @@ Its `date` field records task creation, not a deadline.
 | MCP App / Teams HTML widget   | List/count, add, favorite, delete, drag to reorder, host-controlled full screen                                 | No title-editing control in the widget itself; transport support depends on the host.                                               |
 | GraphQL                       | Alternative personal-task CRUD and current-user query                                                           | Not Microsoft Graph task synchronization; no shared-list API or share-link operation.                                               |
 | Older React embed             | Token-based task-list component remains in the source                                                           | Separate from the MCP widget; build, routing, authentication, and task-shape inconsistencies make it an unfinished path.            |
-| Slack                         | Optional App Home demo with Complete buttons                                                                    | Uses a separate in-memory sample list, not TaskMeow's MongoDB tasks.                                                                |
 | Copilot OpenAPI/plugin assets | Published integration metadata and tool descriptions                                                            | Configuration artifacts exist, but do not establish a working end-to-end connector.                                                 |
 
 ### 2.2 Sign-in and navigation
@@ -323,17 +322,17 @@ as a supported Copilot connector.
 These observations explain current behavior and inform the backlog; they are
 not a comprehensive code or security audit.
 
-| Area                     | Source-observed limitation                                                                                                                                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Completion               | Completion deletes records; past work cannot be reopened or reported on.                                                                                                                                           |
-| Conversation association | Saving a conversation association expects a returned task that the UI helper does not return. This flow needs correction before relying on it.                                                                     |
-| Creation and ordering    | Core create helpers save title/owner only, despite REST/GraphQL callers passing order/star/conversation fields. Widget reordering renumbers all local items but persists only the moved item.                      |
-| External MCP mutations   | External MCP mutation handlers pass a user object to helpers expecting `{ user, group }`, unlike the Teams widget path. End-to-end external mutation support needs repair.                                         |
-| Widget refresh           | Initial tool output initializes the list; later host tool-result notifications do not replace the displayed task state. There is no external-change subscription.                                                  |
-| Shared-task UX           | A shared-link viewer sees owner-style editing controls even though mutation operations remain owner-scoped.                                                                                                        |
-| Client failures          | Error handling varies: some flows show banners, others log, show empty lists, or silently retry. The widget's demo fallback can obscure a failed real connection.                                                  |
-| Alternate integrations   | Legacy embed authentication is mounted after the enclosing REST bearer guard; its header-only client does not bypass that guard. Slack is sample-only, and the OpenAPI contract differs from the actual MCP route. |
-| Scale and identity       | SSE and bot history are process-local. External-user/channel behavior and the multiple authentication strategies need explicit compatibility testing.                                                              |
+| Area                     | Source-observed limitation                                                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Completion               | Completion deletes records; past work cannot be reopened or reported on.                                                                                                                      |
+| Conversation association | Saving a conversation association expects a returned task that the UI helper does not return. This flow needs correction before relying on it.                                                |
+| Creation and ordering    | Core create helpers save title/owner only, despite REST/GraphQL callers passing order/star/conversation fields. Widget reordering renumbers all local items but persists only the moved item. |
+| External MCP mutations   | External MCP mutation handlers pass a user object to helpers expecting `{ user, group }`, unlike the Teams widget path. End-to-end external mutation support needs repair.                    |
+| Widget refresh           | Initial tool output initializes the list; later host tool-result notifications do not replace the displayed task state. There is no external-change subscription.                             |
+| Shared-task UX           | A shared-link viewer sees owner-style editing controls even though mutation operations remain owner-scoped.                                                                                   |
+| Client failures          | Error handling varies: some flows show banners, others log, show empty lists, or silently retry. The widget's demo fallback can obscure a failed real connection.                             |
+| Alternate integrations   | Legacy embed authentication is mounted after the enclosing REST bearer guard; its header-only client does not bypass that guard. The OpenAPI contract differs from the actual MCP route.      |
+| Scale and identity       | SSE and bot history are process-local. External-user/channel behavior and the multiple authentication strategies need explicit compatibility testing.                                         |
 
 ## 8. Development, delivery, and verification
 
@@ -360,7 +359,7 @@ separate production build/deployment pipeline.
 
 Configuration comes from environment variables: Entra application credentials
 and base URL, MongoDB connection credentials, a session secret, Azure OpenAI
-endpoint/key, optional MCP API key, optional Slack settings, and Application
+endpoint/key, optional MCP API key, and Application
 Insights. Consult `.env.example` alongside the source: the telemetry variable
 read by `server/server.js` has an `APPSETTING_` prefix missing from that example.
 The bot currently uses a fixed `gpt-4o` Azure deployment and initializes as part

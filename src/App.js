@@ -170,19 +170,6 @@ class MainApp extends Component {
                     />
                     <span className="ms-Button-label label-46">Sign in</span>
                   </DefaultButton>
-                  {!this.state.inTeams && (
-                    <a
-                      className="App-slack-link"
-                      href="https://slack.com/oauth/v2/authorize?scope=chat%3Awrite&client_id=1034113915760.1024551480609"
-                    >
-                      <img
-                        className="App-slack-img"
-                        alt="Add to Slack"
-                        src="https://platform.slack-edge.com/img/add_to_slack.png"
-                        srcSet="https://platform.slack-edge.com/img/add_to_slack.png 1x, https://platform.slack-edge.com/img/add_to_slack@2x.png 2x"
-                      />
-                    </a>
-                  )}
                 </div>
               </div>
             )}
