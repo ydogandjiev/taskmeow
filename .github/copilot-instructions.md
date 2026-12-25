@@ -46,7 +46,6 @@ The server exposes multiple API surfaces, all authenticated via Azure AD (passpo
 - **GraphQL** (`/graphql`) — Alternative query interface using `express-graphql`.
 - **MCP** (`/mcp`) — Model Context Protocol server using `@modelcontextprotocol/sdk`. Supports both API key and bearer token auth. Tools: `get_tasks`, `create_task`, `update_task`, `delete_task`, `show_tasks_widget`.
 - **Bot** — Teams bot registered via Teams SDK at `/bot/messages`.
-- **Slack** — Slack integration routes.
 
 ### Data Models (Mongoose)
 

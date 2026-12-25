@@ -67,6 +67,8 @@ it("renders logged out view", async () => {
   await new Promise(process.nextTick);
 
   expect(div.getElementsByClassName("App-login").length).toEqual(1);
+  expect(div.querySelector('a[href*="slack.com"]')).toBeNull();
+  expect(div.querySelector('img[alt="Add to Slack"]')).toBeNull();
 });
 
 it("renders logged in view", async () => {

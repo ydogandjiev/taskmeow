@@ -9,9 +9,6 @@
     "@microsoft/teams.apps": "^2.0.12",
     "@modelcontextprotocol/ext-apps": "^1.1.2",
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "@slack/events-api": "^3.0.0",
-    "@slack/interactive-messages": "^2.0.0",
-    "@slack/web-api": "^6.9.1",
     "applicationinsights": "^1.0.3",
     "botbuilder": "^4.23.1",
     "cookie-parser": "^1.4.3",
@@ -39,7 +36,6 @@
   "resolutions": {
     "jsprim": "^1.4.2",
     "**/request/form-data": "^2.5.7",
-    "**/@slack/web-api/form-data": "^2.5.7",
     "**/axios/form-data": "^4.0.7",
     "**/@azure/core-http/form-data": "^4.0.7",
     "**/@types/node-fetch/form-data": "^4.0.7",
