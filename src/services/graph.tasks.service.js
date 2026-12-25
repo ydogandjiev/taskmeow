@@ -58,11 +58,14 @@ class GraphTasksService {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          query: `mutation { updateTask(id: "${task._id}", title: "${
-            task.title
-          }", order: ${
-            task.order
-          }, starred: ${!!task.starred}) { _id title starred order conversationId } }`,
+          query:
+            "mutation UpdateTask($id: ID!, $title: String, $order: Float, $starred: Boolean) { updateTask(id: $id, title: $title, order: $order, starred: $starred) { _id title starred order conversationId } }",
+          variables: {
+            id: task._id,
+            title: task.title,
+            order: task.order,
+            starred: task.starred,
+          },
         }),
       })
       .then((result) => result.json())
@@ -70,9 +73,6 @@ class GraphTasksService {
         return result.errors
           ? Promise.reject(result.errors[0].message)
           : result.data.updateTask;
-      })
-      .catch((error) => {
-        console.error(error);
       });
   }
 

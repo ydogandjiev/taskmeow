@@ -157,13 +157,13 @@ function deleteTask(taskContext, taskId) {
 
 export async function createTaskToolResult(
   taskContext,
-  { title, starred = false }
+  { title, order, starred = false }
 ) {
   if (typeof title !== "string" || title.trim().length === 0) {
     throw new Error("Task title is required and must be a non-empty string");
   }
 
-  const task = await createTask(taskContext, title.trim(), undefined, starred);
+  const task = await createTask(taskContext, title.trim(), order, starred);
 
   return {
     content: [

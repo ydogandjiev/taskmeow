@@ -41,6 +41,7 @@ class Tasks extends Component {
       completingTaskIds: [],
       completionError: "",
       completionErrorTaskId: undefined,
+      orderError: "",
     };
     // Guard synchronously, even before React commits the pending UI state.
     this.completingTasks = new Set();
@@ -173,7 +174,7 @@ class Tasks extends Component {
   // support.
   refreshTasks = () => {
     if (this.pendingMutations > 0 || this.isDragging || this.state.loading) {
-      return;
+      return Promise.resolve(false);
     }
 
     const threadId = this.props.isGroup ? this.state.threadId : undefined;
@@ -181,10 +182,10 @@ class Tasks extends Component {
       ? tasksService.get(threadId)
       : tasksService.get();
 
-    fetchTaskPromise
+    return fetchTaskPromise
       .then((tasks) => {
         if (this.pendingMutations > 0 || this.isDragging) {
-          return;
+          return false;
         }
 
         this.setState((prevState) => {
@@ -202,9 +203,11 @@ class Tasks extends Component {
 
           return { tasks: merged };
         });
+        return true;
       })
       .catch(() => {
         // Ignore transient failures; the next resync/poll will retry.
+        return false;
       });
   };
 
@@ -251,7 +254,7 @@ class Tasks extends Component {
         tasksService.create(
           {
             ...this.state.newTask,
-            order: tasks.length > 0 ? tasks[0].order + 100 : 100,
+            order: tasks.length > 0 ? tasks[0].order - 100 : 0,
           },
           threadId
         )
@@ -276,34 +279,62 @@ class Tasks extends Component {
   };
 
   // Called once, when a drag-and-drop reorder is dropped at a new position.
-  // Computes the final order value from the task's neighbors and persists
-  // just that one update, instead of one per hover event.
+  // Reassigns stable ranks once after the drag ends instead of persisting
+  // intermediate hover positions.
   handleDropTask = (taskId) => {
     const tasks = this.state.tasks;
-    const index = tasks.findIndex((item) => item._id === taskId);
-
-    if (index === -1 || tasks.length <= 1) {
+    if (!tasks.some((item) => item._id === taskId) || tasks.length <= 1) {
       return;
     }
 
-    let order;
-    if (index === 0) {
-      order = tasks[1].order / 2;
-    } else if (index === tasks.length - 1) {
-      order = tasks[tasks.length - 2].order + 100;
-    } else {
-      order = (tasks[index - 1].order + tasks[index + 1].order) / 2;
+    const threadId = this.props.isGroup ? this.state.threadId : undefined;
+    if (this.props.isGroup && !threadId) {
+      this.setState({
+        orderError: "The channel or chat for this task is unavailable.",
+      });
+      return;
     }
 
-    const task = { ...tasks[index], order };
+    const orderedTasks = tasks.map((task, index) => ({
+      ...task,
+      order: index * 100,
+    }));
+    const changedTasks = orderedTasks.filter(
+      (task, index) => task.order !== tasks[index].order
+    );
+    if (changedTasks.length === 0) {
+      return;
+    }
 
-    this.saveUpdate(task, true).then(() => {
-      this.setState((prevState) => ({
-        tasks: prevState.tasks.map((item) =>
-          item._id === task._id ? task : item
-        ),
-      }));
-    });
+    this.setState({ orderError: "" });
+    return this.withMutationGuard(
+      Promise.allSettled(
+        changedTasks.map((task) => tasksService.update(task, threadId))
+      ).then((results) => {
+        const failedSave = results.find(
+          (result) => result.status === "rejected"
+        );
+        if (failedSave) {
+          throw failedSave.reason;
+        }
+      })
+    )
+      .then(() => {
+        this.setState({ tasks: orderedTasks });
+      })
+      .catch((error) => {
+        console.error("Could not save task order:", error);
+        this.setState({
+          orderError: "Could not save task order. Please try again.",
+        });
+        return this.refreshTasks().then((refreshed) => {
+          if (!refreshed) {
+            this.setState({
+              tasks: tasks.slice().sort((a, b) => a.order - b.order),
+            });
+          }
+        });
+      });
   };
 
   // Tracks whether a drag-and-drop reorder is currently in progress, so
@@ -465,6 +496,11 @@ class Tasks extends Component {
           </ConsentConsumer>
         </div>
         <div className="Tasks">
+          {this.state.orderError && (
+            <MessageBar messageBarType={MessageBarType.error} role="alert">
+              {this.state.orderError}
+            </MessageBar>
+          )}
           {this.state.completionError && (
             <MessageBar messageBarType={MessageBarType.error} role="alert">
               {this.state.completionError}

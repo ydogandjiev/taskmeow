@@ -148,11 +148,12 @@ test("widget task creation uses the common personal task creation contract", asy
   try {
     const result = await createTaskToolResult(
       { user: { _id: owner } },
-      { title: "Widget task", starred: true }
+      { title: "Widget task", order: 200, starred: true }
     );
     const { task } = JSON.parse(result.content[0].text);
 
     assert.equal(task.title, "Widget task");
+    assert.equal(task.order, 200);
     assert.equal(task.starred, true);
     assert.equal(events.length, 1);
     assert.equal(events[0].task.starred, true);

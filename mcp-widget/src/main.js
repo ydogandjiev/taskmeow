@@ -26,19 +26,22 @@ const STAGE_VIEW_LOG_PREFIX = "[TaskMeow Stageview]";
 // MCP API calls
 // ─────────────────────────────────────────────
 
-async function apiCreateTask(title) {
+async function apiCreateTask(title, order) {
   if (!isMcpApp) {
     return {
       id: `demo-${Date.now()}`,
       title,
       starred: false,
-      order: tasks.length,
+      order,
     };
   }
   const result = await mcpApp.callServerTool({
     name: "create_task",
-    arguments: { title },
+    arguments: { title, order },
   });
+  if (result.isError) {
+    throw new Error(result.content?.[0]?.text || "Could not create task.");
+  }
   return JSON.parse(result.content[0].text).task;
 }
 
@@ -49,10 +52,24 @@ async function apiDeleteTask(taskId) {
 
 async function apiUpdateTask(taskId, updates) {
   if (!isMcpApp) return;
-  await mcpApp.callServerTool({
+  const result = await mcpApp.callServerTool({
     name: "update_task",
     arguments: { taskId, ...updates },
   });
+  if (result.isError) {
+    throw new Error(result.content?.[0]?.text || "Could not update task.");
+  }
+}
+
+async function apiGetTasks() {
+  const result = await mcpApp.callServerTool({
+    name: "get_tasks",
+    arguments: {},
+  });
+  if (result.isError) {
+    throw new Error(result.content?.[0]?.text || "Could not refresh tasks.");
+  }
+  return result.structuredContent?.tasks;
 }
 
 // ─────────────────────────────────────────────
@@ -64,18 +81,20 @@ async function createTask(title) {
   if (!trimmed) return;
 
   const tempId = `temp-${Date.now()}`;
+  const maxOrder = tasks.reduce((max, task) => Math.max(max, task.order), -100);
+  const order = maxOrder + 100;
   const tempTask = {
     id: tempId,
     title: trimmed,
     starred: false,
-    order: tasks.length,
+    order,
     _pending: true,
   };
   tasks.push(tempTask);
   render();
 
   try {
-    const created = await apiCreateTask(trimmed);
+    const created = await apiCreateTask(trimmed, order);
     const idx = tasks.findIndex((t) => t.id === tempId);
     if (idx !== -1) {
       tasks[idx] = created;
@@ -120,22 +139,44 @@ async function toggleStar(taskId) {
 async function reorderTasks(fromIndex, toIndex) {
   if (fromIndex === toIndex) return;
 
-  const sorted = getSortedTasks();
+  const previousTasks = tasks.map((task) => ({ ...task }));
+  const previousOrderById = new Map(
+    previousTasks.map((task) => [task.id, task.order])
+  );
+  const sorted = getSortedTasks().map((task) => ({ ...task }));
   const moved = sorted[fromIndex];
   sorted.splice(fromIndex, 1);
   sorted.splice(toIndex, 0, moved);
 
-  // Assign contiguous order values and sync back to tasks array
+  // Assign stable order values and sync back to tasks array.
   sorted.forEach((t, i) => {
-    t.order = i;
+    t.order = i * 100;
   });
   tasks = sorted;
   render();
 
   try {
-    await apiUpdateTask(moved.id, { order: toIndex });
+    const results = await Promise.allSettled(
+      sorted
+        .filter((task) => task.order !== previousOrderById.get(task.id))
+        .map((task) => apiUpdateTask(task.id, { order: task.order }))
+    );
+    const failedSave = results.find((result) => result.status === "rejected");
+    if (failedSave) {
+      throw failedSave.reason;
+    }
   } catch {
+    try {
+      const refreshedTasks = await apiGetTasks();
+      if (!Array.isArray(refreshedTasks)) {
+        throw new Error("Could not refresh tasks.");
+      }
+      tasks = refreshedTasks.sort((a, b) => a.order - b.order);
+    } catch {
+      tasks = previousTasks;
+    }
     showError("Could not save new order.");
+    render();
   }
 }
 
