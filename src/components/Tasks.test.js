@@ -488,3 +488,116 @@ describe("task completion", () => {
     expect(screen.getByRole("textbox")).toHaveValue(task.title);
   });
 });
+
+describe("task ordering persistence", () => {
+  const task = (id, order) => ({ _id: id, title: id, order });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    tasksService.update.mockImplementation((updatedTask) =>
+      Promise.resolve(updatedTask)
+    );
+  });
+
+  it.each([
+    ["first", [task("last", 200), task("first", 0), task("middle", 100)]],
+    ["middle", [task("first", 0), task("last", 200), task("middle", 100)]],
+    ["last", [task("middle", 100), task("first", 0), task("last", 200)]],
+  ])("persists stable ranks when a task moves to the %s", async (_, tasks) => {
+    const component = new Tasks({ isGroup: true, threadId: "team-id" });
+    component.state = { ...component.state, tasks };
+    component.setState = jest.fn();
+
+    await component.handleDropTask(tasks[0]._id);
+
+    const expectedUpdates = tasks
+      .map((item, index) => ({ ...item, order: index * 100 }))
+      .filter((item, index) => item.order !== tasks[index].order)
+      .map((item) => [item, "team-id"]);
+    expect(tasksService.update.mock.calls).toEqual(expectedUpdates);
+  });
+
+  it("keeps repeated moves on stable integer ranks", async () => {
+    const component = new Tasks({});
+    component.state = {
+      ...component.state,
+      tasks: [task("three", 200), task("one", 0), task("two", 100)],
+    };
+    component.setState = jest.fn();
+
+    await component.handleDropTask("three");
+    component.state.tasks = [
+      task("three", 0),
+      task("two", 200),
+      task("one", 100),
+    ];
+    await component.handleDropTask("two");
+
+    expect(tasksService.update).toHaveBeenCalledTimes(5);
+    expect(tasksService.update.mock.calls.slice(-2)).toEqual([
+      [task("two", 100), undefined],
+      [task("one", 200), undefined],
+    ]);
+  });
+
+  it("renders the saved order again after reloading the task list", async () => {
+    const TestTasks = wrapWithBackend(Tasks);
+    tasksService.get.mockResolvedValue([
+      task("last", 200),
+      task("first", 0),
+      task("middle", 100),
+    ]);
+    tasksService.subscribe.mockReturnValue(jest.fn());
+    const { container, unmount } = render(<TestTasks />);
+
+    await screen.findByText("My Tasks");
+    expect(
+      Array.from(
+        container.querySelectorAll(".Task-title div"),
+        (element) => element.textContent
+      )
+    ).toEqual(["first", "middle", "last"]);
+    unmount();
+  });
+
+  it("refreshes the list after a failed order save", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    tasksService.update
+      .mockRejectedValueOnce(new Error("Network error"))
+      .mockResolvedValue(task("one", 100))
+      .mockResolvedValue(task("two", 200));
+    const component = new Tasks({});
+    component.state = {
+      ...component.state,
+      tasks: [task("three", 200), task("one", 0), task("two", 100)],
+    };
+    component.setState = jest.fn();
+    component.refreshTasks = jest.fn().mockResolvedValue(false);
+
+    await component.handleDropTask("three");
+
+    expect(component.refreshTasks).toHaveBeenCalledTimes(1);
+    expect(component.setState).toHaveBeenCalledWith({
+      orderError: "Could not save task order. Please try again.",
+    });
+    expect(component.setState).toHaveBeenCalledWith({
+      tasks: [task("one", 0), task("two", 100), task("three", 200)],
+    });
+  });
+
+  it("does not use the personal scope when a shared list has no thread ID", async () => {
+    const component = new Tasks({ isGroup: true });
+    component.state = {
+      ...component.state,
+      tasks: [task("one", 200), task("two", 0)],
+    };
+    component.setState = jest.fn();
+
+    await component.handleDropTask("one");
+
+    expect(tasksService.update).not.toHaveBeenCalled();
+    expect(component.setState).toHaveBeenCalledWith({
+      orderError: "The channel or chat for this task is unavailable.",
+    });
+  });
+});

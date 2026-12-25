@@ -177,6 +177,7 @@ function createMcpServer({ authenticatedEmail, authType }) {
       description: "Create a new task for the authenticated user.",
       inputSchema: {
         title: z.string().describe("Title or description of the task"),
+        order: z.number().optional().describe("Order position for the task"),
         starred: z
           .boolean()
           .optional()
@@ -189,9 +190,9 @@ function createMcpServer({ authenticatedEmail, authType }) {
       },
       _meta: { ui: { resourceUri: TASKS_WIDGET_URI } },
     },
-    async ({ title, starred = false }) => {
+    async ({ title, order, starred = false }) => {
       const user = await getUserByEmail(authenticatedEmail);
-      return createTaskToolResult({ user }, { title, starred });
+      return createTaskToolResult({ user }, { title, order, starred });
     }
   );
 
