@@ -55,6 +55,7 @@ exports[`matches starred task with conversation closed snapshot in Teams 1`] = `
       </i>
     </button>
     <button
+      aria-label="Open conversation"
       class="ms-Link Task-conversation-link root-60"
       type="button"
     >
@@ -125,6 +126,7 @@ exports[`matches unstarred task snapshot with conversation open in Teams 1`] = `
       </i>
     </button>
     <button
+      aria-label="Close conversation"
       class="ms-Link Task-conversation-link root-60"
       type="button"
     >

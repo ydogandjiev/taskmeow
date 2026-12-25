@@ -120,6 +120,20 @@ it("can update task", (done) => {
   });
 });
 
+it.each([401, 403, 500])(
+  "rejects a failed update with HTTP %s instead of returning an error object",
+  async (status) => {
+    authService.fetch.mockResolvedValue(
+      new Response(JSON.stringify({ error: "Update failed" }), { status })
+    );
+    const tasksService = new RestTasksService();
+
+    await expect(
+      tasksService.update({ _id: "task-id" }, "team-id")
+    ).rejects.toThrow("Failed to update task.");
+  }
+);
+
 it("can destroy task", async () => {
   const mockResponse = new Response(
     JSON.stringify({

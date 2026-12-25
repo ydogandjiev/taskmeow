@@ -116,19 +116,26 @@ const Task = (props) => {
           )}
         </Link>
         {props.inTeams && props.supportsConversation && (
-          <Link className="Task-conversation-link">
+          <Link
+            className="Task-conversation-link"
+            aria-label={
+              props.task.conversationOpen
+                ? "Close conversation"
+                : "Open conversation"
+            }
+            onClick={() =>
+              props.task.conversationOpen
+                ? props.closeConversation(props.task)
+                : props.openConversation(props.task)
+            }
+          >
             {props.task.conversationOpen ? (
               <Icon
                 className="Task-conversation-open-icon"
                 iconName="ChatSolid"
-                onClick={() => props.closeConversation(props.task)}
               />
             ) : (
-              <Icon
-                className="Task-conversation-closed-icon"
-                iconName="Chat"
-                onClick={() => props.openConversation(props.task)}
-              />
+              <Icon className="Task-conversation-closed-icon" iconName="Chat" />
             )}
           </Link>
         )}

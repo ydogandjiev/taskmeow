@@ -1,5 +1,5 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { wrapWithBackend } from "react-dnd-test-utils";
 import Task from "./Task";
 
@@ -193,3 +193,34 @@ it("matches unstarred task snapshot with conversation open in Teams", () => {
   expect(handleCloseConversation).toHaveBeenCalledWith(mockTask);
   */
 });
+
+it.each([false, true])(
+  "activates the named conversation button when open is %s",
+  (conversationOpen) => {
+    const task = { title: "Task with chat", conversationOpen };
+    const openConversation = jest.fn();
+    const closeConversation = jest.fn();
+    const TestTask = wrapWithBackend(Task);
+    render(
+      <TestTask
+        task={task}
+        inTeams={true}
+        supportsConversation={true}
+        openConversation={openConversation}
+        closeConversation={closeConversation}
+      />
+    );
+
+    const button = screen.getByRole("button", {
+      name: conversationOpen ? "Close conversation" : "Open conversation",
+    });
+    expect(button).toHaveAttribute("type", "button");
+    fireEvent.click(button);
+    expect(
+      conversationOpen ? closeConversation : openConversation
+    ).toHaveBeenCalledWith(task);
+    expect(
+      conversationOpen ? openConversation : closeConversation
+    ).not.toHaveBeenCalled();
+  }
+);

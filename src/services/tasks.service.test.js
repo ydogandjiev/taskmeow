@@ -8,6 +8,7 @@ it("uses rest service by default", () => {
   jest.mock("./rest.tasks.service");
 
   expect(RestTasksService).toHaveBeenCalledTimes(1);
+  expect(tasksService.supportsConversation).toBe(true);
 
   const restTasksServiceInstance = RestTasksService.mock.instances[0];
 
@@ -38,6 +39,7 @@ it("uses graph service when useGraph QSP is set to true", () => {
   jest.mock("./graph.tasks.service");
 
   expect(GraphTasksService).toHaveBeenCalledTimes(1);
+  expect(tasksService.supportsConversation).toBe(false);
 
   const graphTasksServiceInstance = GraphTasksService.mock.instances[0];
 
@@ -58,4 +60,11 @@ it("uses graph service when useGraph QSP is set to true", () => {
   tasksService.destroy(mockTaskId);
   expect(graphTasksServiceInstance.destroy).toHaveBeenCalledTimes(1);
   expect(graphTasksServiceInstance.destroy).toHaveBeenCalledWith(mockTaskId);
+});
+
+it("supports conversation persistence with the mock strategy", () => {
+  jsdom.reconfigure({ url: "https://taskmeow.com?useTest=true&useGraph=true" });
+  const tasksService = require("./tasks.service").default;
+
+  expect(tasksService.supportsConversation).toBe(true);
 });
