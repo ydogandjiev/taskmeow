@@ -26,11 +26,11 @@
     "openai": "4.77.4",
     "passport": "^0.6.0",
     "passport-azure-ad": "^4.3.4",
-    "pug": "^3.0.1",
+    "pug": "^3.0.3",
     "random-number-csprng": "^1.0.2",
     "request": "^2.88.0",
     "request-promise": "^4.2.4",
-    "uuid": "^14.0.1",
+    "uuid": "^14.0.2",
     "zod": "^4.6.7"
   },
   "resolutions": {
