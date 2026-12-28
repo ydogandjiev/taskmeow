@@ -59,12 +59,6 @@ body,
   margin-right: 0.2rem;
 }
 
-.App-slack-link,
-.App-slack-img {
-  width: 8rem;
-  height: 2.3rem;
-}
-
 .App-header {
   display: flex;
   flex: 0 0 auto;
